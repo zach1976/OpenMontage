@@ -10,6 +10,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import {LearningMascot} from "./LearningMascot";
 
 const clamp = {extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const};
 const TH = '"Sarabun", "Noto Sans Thai", sans-serif';
@@ -589,9 +590,8 @@ const Outro: React.FC<{p: ThaiLearningCardsProps}> = ({p}) => {
         <Img src={staticFile(p.appIconSrc ?? "app/app_icon.png")} style={{width: "100%", height: "100%", objectFit: "cover"}} />
       </div>
       <div style={{fontFamily: ZH_SERIF, fontSize: 88, color: "#FFD36F", letterSpacing: 7, marginTop: 54}}>{brand}</div>
-      <div style={{fontFamily: ZH, fontSize: 40, fontWeight: 800, color: "#FFF8E9", marginTop: 28}}>在{country}生活，够用了</div>
-      <div style={{width: 230, height: 3, margin: "44px auto 0", background: "linear-gradient(90deg, transparent, #FFD36F, transparent)"}} />
-      <div style={{fontFamily: ZH, fontSize: 27, color: "rgba(255,255,255,.76)", marginTop: 36}}>收藏这一集 · 下次直接开口</div>
+      <div style={{fontFamily: ZH, fontSize: 40, fontWeight: 800, color: "#FFF8E9", marginTop: 28}}>在{country}生活够用了</div>
+      {/* 2026-12-18 用户：「片尾一定要规范，不要随便加东西」—— 只留 icon ＋ 品牌名 ＋ 一句定位，原来的「收藏这一集 · 下次直接开口」删掉 */}
     </div>
   </AbsoluteFill>;
 };
@@ -637,6 +637,7 @@ export const ThaiLearningCards: React.FC<ThaiLearningCardsProps> = (p) => {
   }
   return <AbsoluteFill style={{background: "#071016"}}>
     {scene}
+    <LearningMascot p={p} />
     <Audio src={staticFile(p.musicSrc)} volume={musicVolume} loop />
     <Audio src={staticFile(p.narrationSrc)} />
     <div style={{position: "absolute", left: 48, right: 48, bottom: 34, height: 4, borderRadius: 4, background: "rgba(255,255,255,.24)", overflow: "hidden"}}>

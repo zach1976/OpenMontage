@@ -1,0 +1,18 @@
+{
+  "base": "01_v2.json",
+  "phrases": "phrases_0545.json",
+  "transitions": [
+    {
+      "sentence": 1,
+      "file": "v4_transition_01.wav",
+      "label": "开始逐词学",
+      "text": "整段听完了，我们拆开来，一小段一小段学。"
+    },
+    {
+      "sentence": 2,
+      "file": "v4_transition_02.wav",
+      "label": "学第二句",
+      "text": "接着学第二句。"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "base": "01_v2.json",
+  "phrases": "phrases_0545.json",
+  "transitions": [
+    {
+      "sentence": 1,
+      "file": "v4_transition_01.wav",
+      "label": "开始逐词学",
+      "text": "整段听完了，我们拆开来，一小段一小段学。"
+    },
+    {
+      "sentence": 2,
+      "file": "v4_transition_02.wav",
+      "label": "学第二句",
+      "text": "接着学第二句。"
+    }
+  ],
+  "closing": {
+    "lead": {
+      "file": "v6_closing_lead.wav",
+      "text": "两句连起来，再听一遍校长原声。"
+    },
+    "summary": {
+      "file": "v6_closing_summary.wav",
+      "text": "起步晚，不是失败。别拿别人的进步，来衡量自己。",
+      "rows": [
+        {
+          "zh": "起步晚，不是失败。",
+          "th": "อย่ามองว่าการเริ่มต้นช้ากว่าคนอื่น คือความล้มเหลว"
+        },
+        {
+          "zh": "别拿他人进步衡量自己",
+          "th": "และอย่าใช้ความก้าวหน้าของผู้อื่น มาเป็นเครื่องตัดสินคุณค่าของชีวิตตนเอง"
+        }
+      ]
+    }
+  }
+}

@@ -15,7 +15,7 @@ file_path 必须落在 local_opener 的 ROOTS 白名单里（lang1000 / learn_th
 否则后台点「打开」报 outside_project_root，所以成片先拷进 lang1000 的对应目录。
 
     python3 scripts/push_to_videopublisher.py --dry-run           # 全部，只打印
-    python3 scripts/push_to_videopublisher.py <id> [<id> ...]     # 指定几集
+    python3 scripts/push_to_videopublisher.py <id> [<id> ...] --user-approved   # 指定几集；必须用户看过并点头（2026-12-10）
 """
 from __future__ import annotations
 
@@ -55,7 +55,8 @@ SUBDIR = {"泰国小名": "series_nickname", "泰国人的英文名": "series_ni
            "泰语神曲": "series_song", "神曲跟唱": "series_song",
            "泰文字母歌逐词教学": "series_song",
           "教材带货": "series_textbook",
-          "泰国人生小语": "series_quotes", "越南人生小语": "series_quotes"}
+          "泰国人生小语": "series_quotes", "越南人生小语": "series_quotes",
+          "原创歌曲": "series_song"}
 # 少数子系列在两个号下的目录名不一样 —— 越南语那边高频词的老目录叫 series_high_freq
 # （没有 _word 后缀），跟着老目录走，别新开一个平行目录。
 SUBDIR_BY_SERIES = {(2, "高频词"): "series_high_freq"}
@@ -75,11 +76,56 @@ def latest_mp4(proj: Path) -> Path | None:
     return mp4s[-1] if mp4s else None
 
 
+# AI 声明（2026-12-10）：后台没有 ai_generated 字段，publish.json 里写了也从没传出去。
+# 发布时勾不勾「AI 生成」由 videopublisher/autopost 判断：子系列在 vp_profile 的 ai_people 里，
+# 或 video_id 在 autopost/ai_label_ids.json 里。这里把 ai_generated=true 的片子逐条登记进后者。
+AI_LABEL_IDS = Path(__file__).resolve().parents[2] / "videopublisher/autopost/ai_label_ids.json"
+AI_PROFILE_BY_SERIES = {"1": "th", "2": "vn"}
+
+
+def _is_ai(m: dict) -> bool:
+    v = m.get("ai_generated")
+    return v is True or str(v).strip().lower() in ("true", "1", "yes")
+
+
+def _mark_ai(video_id: int, m: dict) -> str:
+    prof = AI_PROFILE_BY_SERIES.get(str(m.get("series_id")))
+    if not prof:
+        return f"series_id={m.get('series_id')} 不知道是哪个发布号，没登记（请手动加进 {AI_LABEL_IDS.name}）"
+    try:
+        d = json.loads(AI_LABEL_IDS.read_text(encoding="utf-8")) if AI_LABEL_IDS.exists() else {}
+    except (OSError, ValueError) as e:
+        return f"读 {AI_LABEL_IDS} 失败（{e.__class__.__name__}），没登记"
+    ids = d.setdefault(prof, [])
+    if int(video_id) in ids:
+        return f"已在 {prof} 名单里"
+    ids.append(int(video_id))
+    ids.sort()
+    AI_LABEL_IDS.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return f"已登记 {prof} #{video_id}（发布时自动勾 AI 生成）"
+
+
+def vfile_given() -> bool:
+    return any(a.startswith("--variants=") for a in sys.argv[1:])
+
+
 def main() -> int:
     only_episode = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--only-episode=")), "")
     only_episodes = {x.strip() for x in only_episode.split(",") if x.strip()}
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     dry = "--dry-run" in sys.argv[1:]
+    # 2026-12-09：不带项目名会推「所有 ready 的项目」——曾被一条 --help 误触发。现在必须显式 --all。
+    if not args and "--all" not in sys.argv[1:] and not vfile_given():
+        print("用法：push_to_videopublisher.py <project_id>... [--dry-run] [--variants=x.json] [--only-episode=a,b]\n"
+              "      全部推送须显式加 --all", file=sys.stderr)
+        return 2
+    # 2026-12-10 用户：「所有的视频都需要让我看过再入库」。之前（12-04 起）QA 通过就自动入库，
+    # 当天 V03/VS3/VS4（1112–1114）没经用户看就进了库，事后退回 editing。
+    # 入库前先交审片页，等用户在对话里明确说这条可以入库，才带 --user-approved 跑。
+    if not dry and "--user-approved" not in sys.argv[1:]:
+        print("✗ 拒绝入库：所有视频都要用户看过、明确说可以之后才入库（2026-12-10 用户指令）。\n"
+              "  先生成审片页交给用户；用户点头后再加 --user-approved 重跑。--dry-run 不受限。", file=sys.stderr)
+        return 3
 
     metas = []
     for d in sorted(PROJECTS.iterdir()):
@@ -223,6 +269,8 @@ def main() -> int:
             j = r.json()
             print(f"     ✓ video_id={j['video_id']} stage={j['stage']} "
                   f"cover={'yes' if j.get('cover_url') else 'no'}")
+            if _is_ai(m):
+                print(f"     AI 声明：{_mark_ai(j['video_id'], m)}")
             log = proj / "artifacts" / "publish_log.json"
             entries = (json.loads(log.read_text()).get("entries") if log.exists() else []) or []
             hashtags = re.findall(r"#[^\s#]+", m.get("publish_copy", ""))

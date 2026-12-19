@@ -5,6 +5,7 @@
 上限见 CLAUDE.md「画面文字不是旁白字幕」。
 
     python3 scripts/check_screen_text.py <project_id> [more...]
+    python3 scripts/check_screen_text.py --script <project_id> [more...]
 """
 import json, sys
 from pathlib import Path
@@ -16,6 +17,12 @@ LIMITS = {"note": (12, 2), "beat": (12, 2), "sub": (14, 2), "line1": (10, 1), "l
           # 海报版式：t1 铺垫行、t2 点题行（最大）、plaque 描金匾、foot 带外脚注
           "t1": (8, 1), "t2": (6, 1), "plaque": (12, 1), "foot": (20, 1)}
 FILLER = ["因为", "所以", "而且", "不管", "很多时候", "有意思的是", "也就是说", "其实就是", "这样一来"]
+
+OUTRO_OK = {"泰语千词", "在泰国生活够用了", "越南语千词", "在越南生活够用了",
+            "泰语千词，在泰国生活够用了", "越南语千词，在越南生活够用了",
+            "泰语千词，在泰国生活够用了。", "越南语千词，在越南生活够用了。"}
+OUTRO_SKIP = {"audio", "src", "icon", "color", "accent", "bg", "variant", "lang"}
+
 
 def vlen(t: str) -> float:
     """按视觉宽度算，不是按字符数：汉字算 1，拉丁字母/数字/空格算 0.5。
@@ -42,14 +49,26 @@ def check(kind, text, where, bad):
             bad.append((where, f"含连接词「{f}」", text))
 
 def main():
-    if len(sys.argv) < 2:
+    from_script = "--script" in sys.argv[1:]
+    pids = [arg for arg in sys.argv[1:] if arg != "--script"]
+    if not pids:
         print(__doc__); return 1
     rc = 0
-    for pid in sys.argv[1:]:
-        p = REPO / "projects" / pid / "composition" / "props.json"
+    for pid in pids:
+        project = REPO / "projects" / pid
+        p = project / ("artifacts/script.json" if from_script else "composition/props.json")
         if not p.exists():
-            print(f"{pid}: 没有 props.json"); continue
+            print(f"{pid}: 没有 {p.name}")
+            if from_script:
+                rc = 1
+            continue
         d = json.loads(p.read_text())
+        if from_script:
+            d = d.get("metadata") or {}
+            if not d.get("poster"):
+                print(f"{pid}: script.json 没有 poster")
+                rc = 1
+                continue
         bad = []
         h = d.get("hook") or {}
         cov = h.get("cover") or h
@@ -60,7 +79,7 @@ def main():
         # 结果「全部通过」对封面文案是空话 —— 点题行超宽一直没被拦下来。
         # 封面文案总量不超过 12 字（2026-08-28 用户指令「封面过于复杂了」）。
         # t1/t2 现在是同一句话的上下两行，所以卡的是**两行合计**，不是各自。
-        po = h.get("poster") or {}
+        po = h.get("poster") or d.get("poster") or {}
         t1, t2 = str(po.get("t1") or ""), str(po.get("t2") or "")
         if t1 or t2:
             tot = vlen(t1) + vlen(t2)
@@ -82,13 +101,23 @@ def main():
         for k in ("rule", "saying"):
             if r.get(k):
                 check("sub", r[k], f"反转 {k}", bad)
+        # 片尾必须规范（2026-12-18 用户：「片尾一定要规范，不要随便加东西」）：
+        # 只允许 icon ＋「X语千词」＋「在X生活够用了」，口号行、期号、标语一律不许加。
+        o = d.get("outro")
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if not isinstance(v, str) or k in OUTRO_SKIP or v.endswith((".mp3", ".png", ".mp4", ".wav")):
+                    continue
+                if v.strip() and v.strip() not in OUTRO_OK:
+                    bad.append(("片尾 多余文字", f"字段 {k} 不在规范内", v))
         if bad:
             rc = 1
             print(f"\n{pid}  ⚠️ {len(bad)} 处")
             for where, why, txt in bad:
                 print(f"   {where:18} {why:16} {str(txt)[:38].replace(chr(10),' / ')}")
         else:
-            print(f"{pid}  画面文字自查通过 ✅")
+            source = "（script.json）" if from_script else ""
+            print(f"{pid}  画面文字自查通过 ✅{source}")
     return rc
 
 if __name__ == "__main__":

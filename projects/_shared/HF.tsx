@@ -1,6 +1,6 @@
 import React from "react";
 import { loadFonts, ZH_TITLE, ZH_UI } from "./CjkFonts";
-import { AbsoluteFill, Audio, Img, Sequence, interpolate, staticFile,
+import { AbsoluteFill, Audio, Img, Sequence, interpolate, spring, staticFile,
          useCurrentFrame } from "remotion";
 
 // ---------------------------------------------------------------------------
@@ -51,7 +51,7 @@ export type Page = { index: number; title: string; start: number; dur: number; r
 export type Palette = { ink: string; ink2: string; accent: string };
 export type Props = {
   word: { th: string; rom: string; zh: string; xie: string };
-  palette: Palette; photo?: string;
+  palette: Palette; photo?: string; mascot?: Record<string, number>;
   badge: string; poster: { t1: string; t2: string };
   hook: any; pages: Page[]; outro: any;
   bgm: { src: string; gain: number }; speak: number[][]; fps: number;
@@ -130,6 +130,12 @@ const TableRow: React.FC<{ r: Row; i: number; state: number; lit: number; w: any
   const y = TABLE_TOP + i * ROW_H;
   const on = state === 1, done = state === 2;
   const txt = on ? INK_TXT : CREAM;
+  // 2026-12-18：长泰文（กินก๋วยเตี๋ยว）会压到右侧谐音框 → 按可见字符数估宽，超了就缩字号
+  const vis = r.thParts.join("").replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, "").length;
+  const xieW = Math.max(120, r.xie.length * 36 + (on ? 48 : 0));
+  const avail = TABLE_W - 52 - 76 - 22 - 190 - 28 - 44 - xieW - 24;
+  const base = on ? 64 : 58;
+  const thSize = Math.min(base, (avail - 18 * (r.thParts.length - 1)) / (vis * 0.56));
   return (
     <div style={{ position: "absolute", left: on ? TABLE_L - 10 : TABLE_L, top: y, width: on ? TABLE_W + 20 : TABLE_W,
                   height: ROW_H - 22, borderRadius: 30,
@@ -144,7 +150,7 @@ const TableRow: React.FC<{ r: Row; i: number; state: number; lit: number; w: any
       <div style={{ width: 190, marginLeft: 22, fontFamily: ZH, fontSize: 44, color: txt, whiteSpace: "nowrap" }}>{r.zh}</div>
       <div style={{ width: 2, height: 54, background: on ? hexA(GOLD, 0.6) : "rgba(255,255,255,.25)", marginRight: 26 }} />
       <div style={{ flex: 1, display: "flex", alignItems: "baseline", gap: 18, fontFamily: TH,
-                    fontSize: on ? 64 : 58, lineHeight: 1.5, whiteSpace: "nowrap" }}>
+                    fontSize: thSize, lineHeight: 1.5, whiteSpace: "nowrap" }}>
         {r.thParts.map((seg, k) => (
           <span key={k} style={{ color: sameWord(seg, w.th) ? GOLD : (on ? INK_TXT : CREAM),
                                  opacity: sameWord(seg, w.th) ? 1 : (on ? 0.85 : 0.72) }}>{seg}</span>
@@ -155,6 +161,45 @@ const TableRow: React.FC<{ r: Row; i: number; state: number; lit: number; w: any
                     justifyContent: "flex-end", fontFamily: ZH, fontSize: 36, color: txt, whiteSpace: "nowrap" }}>{r.xie}</div>
       <div style={{ width: 44, textAlign: "right", fontFamily: ZH_S, fontSize: 40, fontWeight: 700,
                     color: GOLD, opacity: done ? 1 : 0 }}>✓</div>
+    </div>
+  );
+};
+
+
+// ── 2026-12-18 用户指令：每集引入泰语字母 app 的吉祥物（粉色泰服小女孩），要有不同形象和动画。
+// props.mascot = 本集 public/mascot/ 里有的姿势名；缺哪个就退回 chin（原图）。
+let POSES: string[] = [];
+let POSE_AR: Record<string, number> = {};   // 宽/高，由 hf_build 量好放进 props
+const poseSrc = (want: string) =>
+  staticFile(`mascot/${POSES.includes(want) ? want : "chin"}.png`);
+
+/** 吉祥物：入场弹起 → 原地呼吸轻晃；换姿势时压一下再弹回（squash & stretch） */
+// 取景不一：point/listen 是全身（带鞋），speak 只到大腿，其余到膝盖 → 按姿势补高度，脸差不多大
+// 越南语那套（有 chao）六张取景一致，只有托腮原图要收
+const poseK = (p: string): number => (POSES.includes("chao") ? { chin: 0.8 } : { point: 1.14, listen: 1.12, speak: 0.9, chin: 0.78 } as Record<string, number>)[p] ?? 1;
+/** cx = 脚下中心 x，bottom = 脚底 y，h = 到膝盖那种姿势的高度 */
+const Mascot: React.FC<{ pose: string; cx: number; bottom: number; h: number; fps: number;
+                         swapAt?: number; enterAt?: number; sway?: number; flip?: boolean }> =
+({ pose, cx, bottom, h, fps, swapAt = -1, enterAt = 0, sway = 1.6, flip = false }) => {
+  const f = useCurrentFrame();
+  if (!POSES.length) return null;
+  const real = POSES.includes(pose) ? pose : "chin";
+  const hh = h * poseK(real), w = hh * (POSE_AR[real] ?? 0.45);
+  const inS = enterAt < 0 ? 1 : spring({ frame: f - enterAt, fps, config: { damping: 11, stiffness: 120 } });
+  const bob = Math.sin(f / fps * Math.PI * 1.1) * 6;
+  const rot = Math.sin(f / fps * Math.PI * 0.9) * sway;
+  const sw = swapAt >= 0 ? f - swapAt : 99;
+  const pop = sw >= 0 && sw < 12 ? 1 - Math.sin(sw / 12 * Math.PI) * 0.07 : 1;
+  const breathe = 1 + Math.sin(f / fps * Math.PI * 0.8) * 0.012;
+  return (
+    <div style={{ position: "absolute", left: cx - w / 2, top: bottom - hh, width: w,
+                  transform: `translateY(${(1 - inS) * 420 + bob}px) rotate(${rot}deg) scaleX(${flip ? -1 : 1})`,
+                  transformOrigin: "50% 100%" }}>
+      <div style={{ position: "absolute", left: "15%", width: "70%", bottom: -10, height: 34,
+                    borderRadius: "50%", background: "rgba(0,0,0,.28)", filter: "blur(10px)" }} />
+      <Img src={poseSrc(pose)} style={{ width: "100%", display: "block",
+            transform: `scale(${breathe * (2 - pop)}, ${breathe * pop})`, transformOrigin: "50% 100%",
+            filter: "drop-shadow(0 10px 22px rgba(0,0,0,.35))" }} />
     </div>
   );
 };
@@ -186,6 +231,7 @@ const Hook: React.FC<{ h: any; w: any; badge: string; poster: any; fps: number }
                     fontFamily: ZH_S, fontSize: 32, letterSpacing: 2, color: DIM }}>
         {w.zh}
       </div>
+      <Mascot pose="wave" cx={540} bottom={1880} h={660} fps={fps} enterAt={-1} sway={2.4} />
       {h.audio.map((a: any, i: number) => (
         <Sequence key={i} from={Math.round(a.at * fps)}>
           <Audio src={staticFile(a.src)} />
@@ -222,6 +268,10 @@ const PageScene: React.FC<{ p: Page; w: any; badge: string; fps: number }> =
                     textShadow: "0 3px 12px rgba(0,0,0,.6)", opacity: echoOn ? 1 : 0 }}>
         跟着念一遍
       </div>
+      <Mascot pose={echoOn ? "speak" : (["point", "listen", "thumbs"][(p.index - 1) % 3])}
+              cx={p.index % 2 ? 880 : 200} bottom={1880} h={470} fps={fps} enterAt={4}
+              flip={!(p.index % 2) && !echoOn}
+              swapAt={echoOn ? Math.round((p.echoAt - 0.15 - p.start) * fps) : -1} />
       {/* 分组标题的配音 —— 第一版漏挂了，校验器逐段量出来的（比垫乐高不出 6dB 就判没响） */}
       <Sequence from={Math.round((p.titleAt - p.start) * fps)}>
         <Audio src={staticFile(p.titleAudio)} />
@@ -261,6 +311,7 @@ const Outro: React.FC<{ o: any; fps: number }> = ({ o, fps }) => {
                     fontFamily: ZH_S, fontSize: 32, letterSpacing: 3, color: DIM, opacity: p }}>
         在泰国生活，够用了
       </div>
+      <Mascot pose={POSES.includes("wai") ? "wai" : "chao"} cx={540} bottom={1800} h={620} fps={fps} enterAt={6} sway={0.8} />
       <Sequence from={Math.round((o.audioAt - o.start) * fps)}>
         <Audio src={staticFile(o.audio)} />
       </Sequence>
@@ -268,9 +319,9 @@ const Outro: React.FC<{ o: any; fps: number }> = ({ o, fps }) => {
   );
 };
 
-export const HF: React.FC<Props> = ({ word, palette, photo, badge, poster,
+export const HF: React.FC<Props> = ({ word, palette, photo, mascot, badge, poster,
                                      hook, pages, outro, bgm, speak, fps }) => {
-  INK = palette.ink; INK_2 = palette.ink2;
+  INK = palette.ink; INK_2 = palette.ink2; POSES = Object.keys(mascot ?? {}); POSE_AR = mascot ?? {};
   GOLD = palette.accent; GOLD_D = hexA(palette.accent, 0.30);
   const f = (s: number) => Math.round(s * fps);
   const duck = (frame: number) => {

@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Build, delogo (Kling 4.0), htdemucs-denoise, Remotion-render (with 5.6s voiced Brand Ad Outro), QA-extract, and clean S10."""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from street_common import intro_montage, speech_spans, thai_tokens, core_span
+
+REPO = Path(__file__).resolve().parent.parent
+PID = "thai-street-09-talk-to-younger-self"
+PROJ = REPO / "projects" / PID
+ICON = REPO / "projects/thai-1000-hfx-01-ao/composition/public/app/app_icon.png"
+BGM = REPO / "remotion-composer/public/series/thai-1000-catchphrase-series-01-11/ep01/background.mp3"
+BRAND_VOICE = REPO / "projects/_shared/brand_outro/thai1000_brand_outro.mp3"
+FPS = 30
+DELOGO = "delogo=x=14:y=14:w=115:h=46,delogo=x=565:y=1218:w=140:h=48"
+OUTRO_DUR = 5.6
+COVER_T = 3.0
+INTRO_TEXT = '在曼谷，问你想对十年前的自己说什么？'
+
+
+def run(*args: str):
+    subprocess.run(list(args), check=True)
+
+
+def dur(p: Path) -> float:
+    return float(
+        subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+    )
+
+
+def main() -> int:
+    pub = PROJ / "composition/public"
+    for d in ("artifacts", "assets/segs", "assets/qa_frames", "renders",
+              "composition/public/app", "composition/public/music", "composition/public/video"):
+        (PROJ / d).mkdir(parents=True, exist_ok=True)
+
+    p1 = PROJ / "assets/raw/part1.mp4"
+    p2 = PROJ / "assets/raw/part2.mp4"
+    p3 = PROJ / "assets/raw/part3.mp4"
+    if not (p1.exists() and p2.exists() and p3.exists()):
+        raise SystemExit("缺 S10 part1/part2/part3.mp4")
+
+    s1 = PROJ / "assets/segs/part1.mp4"
+    s2 = PROJ / "assets/segs/part2.mp4"
+    s3 = PROJ / "assets/segs/part3.mp4"
+    for src, dst in ((p1, s1), (p2, s2)):
+        run("ffmpeg", "-y", "-loglevel", "error", "-i", str(src),
+            "-vf", f"{DELOGO},scale=1080:1920:flags=lanczos,fps={FPS}",
+            "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "192k", str(dst))
+    run("ffmpeg", "-y", "-loglevel", "error", "-i", str(p3),
+        "-vf", f"{DELOGO},scale=1080:1920:flags=lanczos,fps={FPS},tpad=stop_mode=clone:stop_duration={OUTRO_DUR}",
+        "-af", f"apad=pad_dur={OUTRO_DUR}",
+        "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "192k", str(s3))
+
+    d1 = dur(s1)
+    d2 = dur(s2)
+    d3_orig = dur(p3)
+    plan = json.loads((PROJ / "script_plan.json").read_text(encoding="utf-8"))
+    t12 = round(d1 + d2, 3)
+    outro_start = round(d1 + d2 + d3_orig, 3)
+    windows = [
+        (0.0, 5.042),
+        (5.042, round(d1, 3)),
+        (round(d1, 3), round(d1 + 5.042, 3)),
+        (round(d1 + 5.042, 3), t12),
+        (t12, round(t12 + 5.042, 3)),
+        (round(t12 + 5.042, 3), outro_start),
+    ]
+    segs = [s1, s2, s3]
+    raws = [p1, p2, p3]
+    seg_offsets = [0.0, d1, d1 + d2]
+    def segment_for(start: float) -> int:
+        return max(i for i, offset in enumerate(seg_offsets) if start >= offset - 0.001)
+    raw_windows = [(segment_for(st), round(st - seg_offsets[segment_for(st)], 3),
+                    round(en - seg_offsets[segment_for(st)], 3)) for st, en in windows]
+    card_indices = [round(i * (len(raw_windows) - 1) / 5) for i in range(6)] if len(raw_windows) > 6 else range(len(raw_windows))
+    picks = [(0, COVER_T)] + [(raw_windows[i][0], raw_windows[i][1] + 0.8) for i in card_indices]
+    intro_mp4, intro = intro_montage(PROJ, pub, segs, picks, INTRO_TEXT)
+    spans = speech_spans(PROJ, raws, raw_windows)
+    outro_start = round(outro_start + intro, 3)
+    lst = PROJ / "assets/segs/list.txt"
+    lst.write_text("".join(f"file '{seg}'\n" for seg in [intro_mp4, *segs]), encoding="utf-8")
+    raw_concat = PROJ / "assets/segs/concat_raw.mp4"
+    run("ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(raw_concat))
+    total = dur(raw_concat)
+
+    raw_wav = PROJ / "assets/segs/raw_audio.wav"
+    run("ffmpeg", "-y", "-loglevel", "error", "-i", str(raw_concat), "-vn", "-ar", "44100", "-ac", "2", str(raw_wav))
+    demucs_dir = PROJ / "assets/demucs"
+    vocals = demucs_dir / "htdemucs/raw_audio/vocals.wav"
+    no_vocals = demucs_dir / "htdemucs/raw_audio/no_vocals.wav"
+    if not (vocals.exists() and no_vocals.exists()):
+        print("→ htdemucs 人声分离降噪中...", flush=True)
+        run(sys.executable, "-m", "demucs", "-n", "htdemucs", "--two-stems=vocals", "-o", str(demucs_dir), str(raw_wav))
+
+    broll_out = pub / "video/broll.mp4"
+    run(
+        "ffmpeg", "-y", "-loglevel", "error",
+        "-i", str(raw_concat), "-i", str(vocals), "-i", str(no_vocals),
+        "-filter_complex",
+        "[1:a]highpass=f=90,afftdn=nf=-28:nr=6[v];[2:a]volume=0.14[bg];[v][bg]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=9[a]",
+        "-map", "0:v", "-map", "[a]",
+        "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-b:a", "192k", "-shortest",
+        str(broll_out),
+    )
+
+    shutil.copy2(ICON, pub / "app/app_icon.png")
+    shutil.copy2(BRAND_VOICE, pub / "music/brand_outro.mp3")
+    shutil.copy2(REPO / "projects/_shared/CjkFonts.tsx", PROJ / "composition/CjkFonts.tsx")
+    shutil.copy2(REPO / "projects/_shared/StreetKaraoke.tsx", PROJ / "composition/StreetKaraoke.tsx")
+    run(
+        "ffmpeg", "-y", "-loglevel", "error", "-i", str(BGM), "-t", f"{total + 0.5:.2f}",
+        "-af", f"loudnorm=I=-14:TP=-2,afade=t=in:d=0.4,afade=t=out:st={total - 1.5:.2f}:d=1.5",
+        "-ar", "44100", "-b:a", "192k", str(pub / "music/bgm.mp3"),
+    )
+
+    cards = []
+    for c, (st, en), (si, _, _), (say_st, say_en) in zip(plan["cards"], windows, raw_windows, spans):
+        tokens = thai_tokens(c["thai"], [c.get("core_th") or ""])
+        cards.append({**c, "start": round(st + intro, 3), "end": round(en + intro, 3),
+                      "dur": round(en - st, 3),
+                      "sayStart": round(intro + seg_offsets[si] + say_st, 3),
+                      "sayEnd": round(intro + seg_offsets[si] + say_en, 3),
+                      "tokens": tokens, "core": core_span(tokens, c.get("core_th") or c.get("keyword") or ""), "coreTh": c.get("core_th") or ""})
+
+    props = {
+        "totalFrames": round(total * FPS),
+        "broll": "video/broll.mp4",
+        "bgm": {"src": "music/bgm.mp3", "gain": 0.05},
+        "question_zh": plan["question_zh"],
+        "question_th": plan["question_th"],
+        "hook": {"start": 0.0, "dur": intro, "poster": plan["hook"]["poster"], "end": intro,
+                 "voice": "music/intro_zh.mp3"},
+        "cards": cards,
+        "outro": {
+            "start": outro_start,
+            "dur": round(total - outro_start, 3),
+            "line1": plan["outro"]["line1"],
+            "line2": plan["outro"]["line2"],
+            "tagline": plan["outro"]["tagline"],
+            "voice": "music/brand_outro.mp3",
+        },
+    }
+    (PROJ / "composition/props.json").write_text(json.dumps(props, ensure_ascii=False, indent=2), encoding="utf-8")
+    (PROJ / "composition/index.tsx").write_text(
+        'import { Composition, registerRoot } from "remotion";\n'
+        'import { StreetInterviewS10 } from "./StreetInterviewS10";\n'
+        'registerRoot(() => (\n'
+        '  <Composition id="StreetInterviewS10" component={StreetInterviewS10 as any} fps={30} width={1080} height={1920}\n'
+        '    durationInFrames={30} defaultProps={{} as any}\n'
+        '    calculateMetadata={({ props }: any) => ({ durationInFrames: props.totalFrames || 30, fps: 30 })} />\n'
+        '));\n',
+        encoding="utf-8",
+    )
+    (PROJ / "project.json").write_text(
+        json.dumps({"version": "1.0", "project_id": PID, "title": plan["title"], "pipeline_type": "video-edit"},
+                   ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    (PROJ / "artifacts/script.json").write_text(
+        json.dumps({
+            "version": "1.0", "project_id": PID,
+            "sections": [{"id": "intro", "text": INTRO_TEXT}] + [{"id": f"i{it['id']:02d}", "text": f"{it['role']}：{it['thai']}（{it['chinese']}）"} for it in cards]
+                        + [{"id": "outro", "text": plan["outro"]["narration_zh"]}],
+            "metadata": {"series": plan["series"], "title": plan["title"]},
+        }, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    chk = subprocess.run([sys.executable, str(REPO / "scripts/check_screen_text.py"), PID], capture_output=True, text=True)
+    print(chk.stdout.strip())
+    if chk.returncode != 0:
+        raise SystemExit(f"屏显文字检查未通过:\n{chk.stdout}\n{chk.stderr}")
+
+    sys.path.insert(0, str(REPO))
+    from tools.video.video_compose import VideoCompose
+    vers = [int(m.group(1)) for p in PROJ.glob("renders/*_v*.mp4") if (m := re.search(r"_v(\d+)\.mp4$", p.name))]
+    out = PROJ / "renders" / f"{PID.replace('-', '_')}_v{max(vers, default=0) + 1}.mp4"
+    entry = VideoCompose()._stage_atelier_project((PROJ / "composition/index.tsx").resolve(), REPO / "remotion-composer")
+    r = subprocess.run(
+        ["npx", "remotion", "render", str(entry), "StreetInterviewS10", str(out),
+         f"--props={(PROJ / 'composition/props.json').resolve()}", f"--public-dir={pub.resolve()}",
+         "--codec", "h264", "--crf", "19", "--pixel-format", "yuv420p", "--audio-codec", "aac",
+         "--concurrency", "4", "--timeout=120000"],
+        cwd=REPO / "remotion-composer", capture_output=True, text=True,
+    )
+    if r.returncode != 0:
+        raise SystemExit(f"渲染失败\n{r.stderr[-2500:]}")
+    print("  → 成片:", out)
+
+    for it in cards:
+        mid = round(it["start"] + it["dur"] / 2, 2)
+        run("ffmpeg", "-y", "-loglevel", "error", "-ss", f"{mid}", "-i", str(out), "-frames:v", "1", str(PROJ / f"assets/qa_frames/card{it['id']}.png"))
+    run("ffmpeg", "-y", "-loglevel", "error", "-ss", f"{outro_start + 2.2:.2f}", "-i", str(out), "-frames:v", "1", str(PROJ / "assets/qa_frames/outro.png"))
+
+    shutil.rmtree(PROJ / "assets/segs", ignore_errors=True)
+    shutil.rmtree(PROJ / "assets/demucs", ignore_errors=True)
+    broll_out.unlink(missing_ok=True)
+    subprocess.run([sys.executable, str(REPO / "scripts/build_review_page.py"), PID], check=False)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

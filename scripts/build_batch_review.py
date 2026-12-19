@@ -30,11 +30,13 @@ def latest_mp4(p: Path) -> Path | None:
     return mp4s[-1] if mp4s else None
 
 
-def card(p: Path) -> str:
-    props = json.loads((p / "composition/props.json").read_text())
-    pub = json.loads((p / "artifacts/publish.json").read_text()) if (p / "artifacts/publish.json").exists() else {}
-    mp4 = latest_mp4(p)
-    if not mp4:
+def card(p: Path, props_path: Path | None = None, mp4: Path | None = None, pub: dict | None = None,
+         cid: str | None = None) -> str:
+    props = json.loads((props_path or p / "composition/props.json").read_text())
+    if pub is None:
+        pub = json.loads((p / "artifacts/publish.json").read_text()) if (p / "artifacts/publish.json").exists() else {}
+    mp4 = mp4 or latest_mp4(p)
+    if not mp4 or not mp4.exists():
         return ""
     rel = f"../{p.name}/renders/{mp4.name}"
     width = props.get("width", 1080)
@@ -44,23 +46,37 @@ def card(p: Path) -> str:
     scenes = "".join(
         f'<li><button data-t="{s["start"]}">{s["start"]:.1f}s</button> {e(s["label"])}</li>' for s in timeline)
     duration = props.get("totalSeconds", props.get("totalFrames", 0) / 30)
-    fallback_title = f"泰文字母歌逐词教学第 {props['episode']} 集 · {props['lettersLabel']}" if "episode" in props else p.name
+    fallback_title = f"泰文字母歌逐词教学第 {props['episode']} 集 · {props['lettersLabel']}" if "lettersLabel" in props else p.name
     tags = " ".join(f'<span class="tag{" hot" if t == "#带货" else ""}">{e(t)}</span>'
                     for t in pub.get("publish_copy", "").split() if t.startswith("#"))
     copy = e(pub.get("publish_copy", "").split("\n\n#")[0]).replace("\n", "<br>")
     acct = {1: "泰语千词", 2: "越南语千词"}.get(pub.get("series_id"), "")
-    return f'''<article class="ep" data-id="{e(p.name)}">
+    cid = cid or p.name
+    return f'''<article class="ep" data-id="{e(cid)}">
   <video controls preload="metadata" style="aspect-ratio:{e(aspect)}" src="{e(rel)}"></video>
   <div class="info">
     <div class="top"><b>{e(pub.get("title", fallback_title))}</b><span class="dur">{duration:.1f}s</span></div>
     <div class="meta">{e(acct)} · {e(pub.get("sub_series", ""))} · <code>{e(pub.get("slug", ""))}</code> · {e(mp4.name)}</div>
     <div class="tags">{tags}</div>
     <details><summary>入库文案 / 场景</summary><p class="copy">{copy}</p><ol class="scenes">{scenes}</ol></details>
-    <div class="verdict"><label><input type="radio" name="v-{e(p.name)}" value="通过">通过</label>
-      <label><input type="radio" name="v-{e(p.name)}" value="打回">打回</label>
+    <div class="verdict"><label><input type="radio" name="v-{e(cid)}" value="通过">通过</label>
+      <label><input type="radio" name="v-{e(cid)}" value="打回">打回</label>
       <textarea placeholder="备注（可空）"></textarea></div>
   </div>
 </article>'''
+
+
+def cards_for(p: Path) -> str:
+    """一个项目一条片子；批量项目（composition/epNN/props.json + renders/epNN.mp4，如实拍招牌）一集一张卡。"""
+    if (p / "composition/props.json").exists():
+        return card(p)
+    batch = p / "artifacts/publish_batch.json"
+    pubs = {r["episode_id"]: r for r in json.loads(batch.read_text()).get("episodes", [])} if batch.exists() else {}
+    out = []
+    for props in sorted(p.glob("composition/ep*/props.json")):
+        eid = props.parent.name
+        out.append(card(p, props, p / "renders" / f"{eid}.mp4", pubs.get(eid, {}), f"{p.name}/{eid}"))
+    return "\n".join(c for c in out if c)
 
 
 def main() -> int:
@@ -70,8 +86,9 @@ def main() -> int:
         return 1
     name, keys = args[0], args[1:]
     projs = sorted({d for d in PROJECTS.iterdir() if d.is_dir() and any(d.name.startswith(k) for k in keys)
-                    and (d / "composition/props.json").exists()}, key=lambda d: d.name)
-    cards = "\n".join(c for c in (card(p) for p in projs) if c)
+                    and ((d / "composition/props.json").exists() or any(d.glob("composition/ep*/props.json")))},
+                   key=lambda d: d.name)
+    cards = "\n".join(c for c in (cards_for(p) for p in projs) if c)
     OUT_DIR.mkdir(exist_ok=True)
     out = OUT_DIR / f"{name}.html"
     out.write_text(f'''<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -91,7 +108,7 @@ details{{font-size:13px}} .copy{{margin:6px 0}} .scenes{{padding-left:18px;margi
 .verdict{{display:flex;flex-wrap:wrap;gap:8px;align-items:center}} .verdict textarea{{width:100%;min-height:34px;border-radius:6px;border:1px solid #8885;background:transparent;color:inherit}}
 .ep.pass{{outline:3px solid #2e9d5b}} .ep.fail{{outline:3px solid #d33}}
 </style></head><body>
-<header><h1>合并审片 · {e(name)}（{len(projs)} 条）</h1><span class="stat" id="stat"></span>
+<header><h1>合并审片 · {e(name)}（{cards.count('<article')} 条）</h1><span class="stat" id="stat"></span>
 <button id="allpass">全部标通过</button><button id="copy">复制审核结论</button></header>
 <main>{cards}</main>
 <script>
@@ -110,7 +127,7 @@ document.getElementById("copy").onclick=()=>{{const lines=[...document.querySele
   navigator.clipboard.writeText(`合并审片 {e(name)}\\n`+lines.join("\\n")).then(()=>alert("已复制"))}};
 paint();
 </script></body></html>''', encoding="utf-8")
-    print(out, len(projs), "条")
+    print(out, cards.count("<article"), "条")
     if "--open" in sys.argv:
         subprocess.run(["open", "-a", "Google Chrome", str(out)])
     return 0

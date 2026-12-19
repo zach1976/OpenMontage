@@ -41,19 +41,41 @@ def metas(pid: str):
 def fetch(slugs: list[str]) -> dict:
     e = env()
     key, host = e["SSH_KEY_FILE"], f'{e["SSH_USER"]}@{e["SSH_HOST"]}'
-    php = ("<?php\n$s=json_decode(file_get_contents('/tmp/vp_pull_in.json'),true);\n"
+    php = ("<?php\n$__b='/srv/httpd/htdocs/videopublisher';require $__b.'/vendor/autoload.php';$__a=require $__b.'/bootstrap/app.php';$__a->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();\n"
+           "$s=json_decode(file_get_contents('/tmp/vp_pull_in.json'),true);\n"
            "$r=\\DB::table('videos')->whereIn('normalized_title',$s)->get(['normalized_title','stage','title','publish_copy','wechat_copy','idea_notes']);\n"
            "file_put_contents('/tmp/vp_pull_out.json',json_encode($r,JSON_UNESCAPED_UNICODE));echo 'rows '.count($r).\"\\n\";\n")
-    with tempfile.TemporaryDirectory() as td:
-        (Path(td) / "x.php").write_text(php)
-        (Path(td) / "in.json").write_text(json.dumps(slugs))
-        subprocess.run(["scp", "-q", "-i", key, f"{td}/x.php", f"{host}:/tmp/vp_pull.php"], check=True)
-        subprocess.run(["scp", "-q", "-i", key, f"{td}/in.json", f"{host}:/tmp/vp_pull_in.json"], check=True)
-        subprocess.run(["timeout", "90", "ssh", "-i", key, host,
-                        "cd /srv/httpd/htdocs/videopublisher && php artisan tinker /tmp/vp_pull.php < /dev/null"],
-                       stdin=subprocess.DEVNULL, capture_output=True, text=True)  # tinker 不接 /dev/null 会等输入挂满 90s，输出已写文件，不看退出码
-        subprocess.run(["scp", "-q", "-i", key, f"{host}:/tmp/vp_pull_out.json", f"{td}/out.json"], check=True)
-        return {r["normalized_title"]: r for r in json.loads((Path(td) / "out.json").read_text())}
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "x.php").write_text(php)
+            (Path(td) / "in.json").write_text(json.dumps(slugs))
+            ssh_opts = ["-q", "-o", "ConnectTimeout=6", "-o", "BatchMode=yes", "-i", key]
+            subprocess.run(["scp", *ssh_opts, f"{td}/x.php", f"{host}:/tmp/vp_pull.php"], check=True, timeout=12)
+            subprocess.run(["scp", *ssh_opts, f"{td}/in.json", f"{host}:/tmp/vp_pull_in.json"], check=True, timeout=12)
+            subprocess.run(["timeout", "90", "ssh", *ssh_opts, host,
+                            "cd /srv/httpd/htdocs/videopublisher && timeout 60 php /tmp/vp_pull.php; rm -f /tmp/vp_pull.php"],
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=70)
+            subprocess.run(["scp", *ssh_opts, f"{host}:/tmp/vp_pull_out.json", f"{td}/out.json"], check=True, timeout=12)
+            return {r["normalized_title"]: r for r in json.loads((Path(td) / "out.json").read_text())}
+    except Exception:
+        import requests
+        l_env = {}
+        for line in (Path.home() / "projects/lang1000/.env").read_text().splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.split("=", 1)
+                l_env[k.strip()] = v.strip().strip('"')
+        base, token = l_env["VIDEOPUBLISHER_URL"].rstrip("/"), l_env["VIDEOPUBLISHER_TOKEN"]
+        hdr = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+        want = set(slugs)
+        out = {}
+        for sid in (1, 2):
+            r = requests.get(f"{base}/api/videos?series_id={sid}", headers=hdr, timeout=20)
+            if r.ok:
+                for v in r.json().get("videos", []):
+                    nt = v.get("normalized_title")
+                    if nt in want:
+                        out[nt] = v
+        return out
 
 
 def main() -> int:

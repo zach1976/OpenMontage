@@ -1,10 +1,14 @@
 # OpenMontage
 
+> **接手「泰语千词」每日产线？** 先读 `projects/_shared/flow_live/CLAUDE_TAKEOVER.md`（流程、待办、进度记录）和 `SERIES_RULES.md`。
+
+> **本项目须遵循 [`zachs_app_base.md`](../zachs_app_base.md) 中的所有项目通用规范。**
+
 ## 💰 会产生费用的操作：必须三次确认 ★强制（2026-08-26 用户指令）
 
 **任何会产生真实费用的操作（计费 API 调用、enable 计费服务、云资源创建、付费下单等），
 必须获得用户三次独立的明确许可才可以执行。** 细则见
-[`zachs_app_base.md`](见本项目引用路径) 同名章节;免费替代映射见
+[`zachs_app_base.md`](../zachs_app_base.md) 同名章节;免费替代映射见
 `AlphabetLearningFramework/docs/cost_audit_2026-08-26.md`。
 
 ## 📺 每个系列至少 5 条，依次做 ★强制（2026-08-26 用户指令）
@@ -615,6 +619,65 @@ Yunjian 是叙述/评书底子，胸腔共鸣厚，本身就够沉；**压调只
 **片尾图标形状待定**：lang1000 的规则是圆形 logo（抖音判过 iOS 方形图标），
 而 2026-07-27 用户要的是「圆角 + 描金细边」。现在所有片尾都是圆角方形，等用户定。
 
+## 🔚 片尾只许三样，不许加任何东西 ★强制（2026-12-18 用户指令）
+
+用户原话：「后面片尾一定要规范，不要随便加东西」。起因是 12-18 那批片尾多了一行
+「1000 个词 · 每天一集」。
+
+**画面**：app icon ＋「泰语千词」／「越南语千词」＋「在泰国生活够用了」／「在越南生活够用了」。仅此三样。
+**声音**：口播「X语千词，在X生活够用了」；真人片片尾卡一出现，演员旁白即停。
+**禁**：口号行、期号、「每天一集」「关注」「1000 个词」、任何新标语——哪怕是好意加的。
+**吉祥物例外**：片尾要带动画人物（2026-12-18 用户），放在品牌字下方，不压图标和字。
+
+`check_screen_text.py` 会扫 `props.outro` 里所有文字字段，不在白名单的报「片尾 多余文字」。
+新管线的片尾数据也要放在 `outro` 键下，才会被这道检查管到。
+
+## 🗣 AI 演员不给谐音 · 泰语越南语发音一律机器校验 ★强制（2026-12-18 用户指令）
+
+用户原话：「所有的泰语发音和越南语的发音需要做校验，不要给人物谐音」。
+
+**1. 给 AI 演员（豆包 / Flow / 即梦等真人片）的提示词只写外语原文，不写中文谐音。**
+写法：`接着用标准泰语（清晰、慢一点、声调准确）说“นวดแผนไทย，”`，越南语同理写「标准越南语」。
+**禁**：「用泰语腔调说“怒 盼 泰”」「发音就是…」「括号里是中文近似读音」「读作…」。
+演员拿到谐音就照着念普通话（Whisper 听出来是「该」「东拜」「迈配」），这正是 Ep18–26 发音不准的根子。
+画面上给观众看的谐音（高频词卡、词卡 `xie`）是用户要的功能，不受影响。
+
+- `scripts/pron_prompt.py`：`has_homophone()` 查、`to_native()` 改、`--fix projects/<pid>/doubao_clips.json` 只改没拍的段。
+- `doubao_run_funny.py` 提交前查一遍，没拍的段里还有谐音写法就**拒绝提交（退出码 5）**；默认 HEAD 已换成原文版。
+- `setup_stories_1218.py` 写 doubao_clips.json 前过 `to_native()` + 断言。新写生成器照这个做。
+
+**2. 发音校验：`scripts/verify_pronunciation.py <pid> [...]`**（零费用，本地 Whisper large-v3-turbo，fp16=False）。
+
+- 演员片段：先按中文转一遍拿逐字时间，用外语**后面那句普通话解释**（长、好认）和前面的「第X个」当锚点夹出外语那一段，
+  再按 th / vi 单独解码（beam 5，禁汉字/假名 token），与提示词里的原文做子串编辑距离。
+- 配音教学片：`artifacts/script.json` 的 `tts_units` 里每个 th / vi / vn / vs 单元单独核（`assets/audio/<id>_x.mp3`）。
+- **泰语按读音比，不按拼写比**：Whisper 常按读音拼（หน้า→น่า、หน้าผาก→นาภาค、ใจ→จัย），
+  所以取「字符相似度」和「RTGS 罗马音（pythainlp royin，离线）相似度」的高者；
+  声调另算（pythainlp 按辅音类＋声调符推每个音节的声调），1–3 音节的短词逐个比。越南语保留声调符号比。
+- **演员片段**：PASS sim≥0.75 · WARN 0.45–0.75 · FAIL 其余；单音节词声调对不上直接 FAIL
+  （Ep19 ใกล้ 近 念成 กาย/ไกล：f→m）；Whisper 根本没解出东西（YouTube 套话幻觉、写成别的文字）
+  且原文强制解码平均对数概率 ≥ −2.5 才降为 WARN 交人工。
+- **配音单元另一套**（照原文合成的，念错词的可能很小，现实坏法是没声、截断、挂错文件）：
+  基线＝本集同语言所有单元原文强制解码对数概率的中位数；音近或 ≥ 基线−0.8 → PASS；
+  没声（< −45 dBFS）/ 时长不够（截断）→ FAIL；多音节、sim<0.45 且 < 基线−1.6（像挂错文件）→ FAIL；
+  其余 WARN，**单音节最多 WARN**（หัว→หวะ 这种 Whisper 拼法问题）。
+- 结果：`artifacts/pron_check.json`＋终端表；FAIL 汇总 `projects/_shared/flow_live/pron_fail.json`；有 FAIL 退出码 2。
+
+**3. 接进产线**
+
+- `doubao_funny_batch.sh` / `daily_flow.sh`：一集出齐就跑 `--if-stale --requeue`，结果记 `daily_jobs.log`。
+  `--requeue`：FAIL 段**只要是用原文提示词拍的**（看 `assets/prompts/<clip>.txt` 实际发出的那份），
+  挪到 `_pron_fail/` 让批量脚本补拍**一次**（计数在 `artifacts/pron_requeue.json`，绝不循环）；
+  用谐音提示词拍的旧段、已重拍过一次的段只进清单等人看。
+- `build_doubao_funny.py` / `build_viet_single.py` / `build_thai_1218.py render`：开头调 `verify_pronunciation.gate()`，
+  没校验就先校验，有 FAIL 拒绝构建（退出码 3），确要先出片看效果加 `--allow-pron-fail`。新的 build 脚本照抄这两行。
+
+速度：解码和强制解码放 Apple GPU（MPS，单段 0.8 秒）；逐词时间戳 MPS 跑不了，仍走 CPU，所以演员片一集约 5–15 分钟、配音片一集 1–2 分钟。
+判定规则改了要改 `CHECK_VERSION`，`--if-stale` 才会把旧结果当过期重跑。
+
+**Whisper 的局限（别迷信结果）**：AI 演员念的单个泰语短词，Whisper 本身就常听偏；FAIL 是「请人听一下」，
+不是定论。WARN 一律人工听。重拍只花免费额度，但每段最多自动一次。
+
 ## 🎬 交片方式：一律生成本地审片页 ★强制（2026-08-26 用户指令）
 
 **每次渲出新版本后，必须重新生成本地审片页并交给用户，不要只丢一个 mp4 路径。**
@@ -694,3 +757,38 @@ There are no instructions in this file. All instructions are in AGENT_GUIDE.md.
 结果片长 44–119 秒。长海报（11–16）偏长，用户没提异议就入库了；要压就砍讲解的词数，别砍讲解本身。
 
 **中文旁白避开多音字**（用户两次听出来）：一行→一句、五十种菜→五十道菜、四种→四款、数块→说几块。
+
+## 🗺 越南语南北口音（2026-11-17，`viet-1000-accent-01…05`，series_id=2）
+
+同一个高频词，北音、南音各念两遍 + 跟读。`scripts/build_viet_accent_series.py all [--render]`
+一条命令建项目、合成中文旁白、排时间轴、渲染；版式在 `projects/_shared/accent/epNN.tsx`。
+
+**越南语发音零费用：直接用 viet1000 app 里现成的录音。** 文件名是 `md5(词)[:12]`：
+`_word.mp3` = 北音（Google vi-VN-Neural2-A），`_word_south.mp3` = 南音（FPT.AI lannhi）。
+两个都是 AI 合成 —— 文案不许写「真人」「原生」。选词只能选两条都在的（约 2179 个）。
+
+**南音的 v 没有变 y**（whisper 抽查 vui/vào/với 都还是 [v]），所以 01 只讲 d/gi，别把 v 加回来。
+画面上的「听起来像」拼法（zờ / yờ、bạng、mộc、an、thứt）是越南人自己描述口音的通行写法。
+
+| 集 | 规则 | 装置 | 配色 |
+|---|---|---|---|
+| 01 | d/gi：北 z，南 y | 车站翻牌，只有声母牌在翻 | 炭黑 + 琥珀 / 青 |
+| 02 | r/tr：南方卷舌 | 左右对开，南方那条线卷起来 | 深靛 + 雾蓝 / 珊瑚 |
+| 03 | ngã 并进 hỏi：六调变五调 | 音高图 + 规则卡上 ã 滑进 ả | 墨绿 + 薄荷 / 粉 |
+| 04 | -n→-ng，-t→-c | 河内→西贡一条路，词卡到站换词尾 | 烘焙褐 + 麦金 / 陶土 |
+| 05 | -nh→-n，-ch→-t | 稿纸 + 红笔划掉词尾再批注 | 米白 + 墨蓝 / 批改红（唯一浅底） |
+
+## 🧸 真人片（豆包 / Flow 演员口播）也带吉祥物 ★（2026-12-18 用户：「尽可能的都带上动画人物形象」）
+
+叠加层 `projects/_shared/mascot/RealMascot.tsx` + 站位计算 `scripts/real_mascot.py`。各集创意组件一行不改：
+builder 生成的 `index.tsx` 用 `real_mascot.wrap_index(comp)` 把她叠在组件上面，`props.mascot` 没有就不画。
+
+- **绝不挡演员的脸和嘴**：逐张卡在 broll 上跑 OpenCV 人脸检测（本地零费用），选离脸远的那个下角，
+  脸宽就贴边、缩小（h 440→340）；放不下这张卡就不出（记在 `artifacts/mascot_plan.json`）。
+- 站在**卡片上沿的角上**（脚踩卡片顶边，不压卡片字）；卡片上沿 y 写在 builder 里（funny 的 `card_top`、viet 的 `CARD_TOP`）。
+- **封面第 0 帧不出。片尾要出**（2026-12-18 用户：「结尾部分最好也出现动画人物」）：站在「在X生活够用了」下方正中（`real_mascot.OUTRO_SPOT`，bottom 1560、h 400），先指着品牌再点赞。她是形象不是文字，片尾仍然不许加任何字。
+- 动作：卡片出现指着 → 演员说泰语/越南语时领读 → 跟读空档侧耳听 → 卡片末尾点赞；站左边时水平翻转让手指向画面中间。
+- `build_doubao_funny.py`、`build_viet_single.py` 默认开（`--no-mascot` 关）；新写的真人片 builder 照 docstring 抄四行。
+  渲完 builder 自动跑 `real_mascot.check`（每 0.2 秒重测脸，和她的框相交数必须为 0，结果 `artifacts/mascot_check.json`）。
+- `build_doubao_funny.py --visual-only`：只改画面时复用上一版 broll/bgm/segs，不重跑去水印和 htdemucs，音轨与上一版同源。
+

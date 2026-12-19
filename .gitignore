@@ -111,3 +111,11 @@ venv/
 
 # 生成的本地审片页（每次渲完重建，不是源）
 review_index.html
+
+# 本机缓存与浏览器二进制（可重建）
+.cache/
+.remotion/
+.impeccable/
+
+# 播放数据与策略报告：远端是公开仓库，只留本地
+reports/
