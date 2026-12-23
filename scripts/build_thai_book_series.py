@@ -34,6 +34,7 @@ PDF = {1: "基础泰语1.pdf", 2: "泰语基础二完整版.pdf", 3: "基础泰�
 CTA = "想系统学泰语，点左下角小黄车。"
 OUTRO = "背单词用泰语千词，练字母用学泰文字母。"
 TAGS = "#泰语 #泰语学习 #泰语入门 #泰语教材 #带货"
+TAGS6 = "#泰语 #泰语学习 #泰语入门 #泰语教材 #跟着教材学 #带货"
 GRID_W = 1000  # 裁切框按 1000 宽的页面量；实际 2× 渲染
 
 
@@ -244,6 +245,26 @@ def plan13(tl: TL, L: dict) -> None:
     for i in range(5):
         tl.say(f"e{i}", pre=0.2, mark=f"e{i}")
         tl.drill(f"th_e{i}", f"e{i}")
+
+
+# 2026-12-19 重做（15/18/19/20）：教材段 = 本课出处 → 全套 1–4 册 + 编著者 + 扫码音频 → 小黄车；片尾只许三样。
+# 编著者按 PDF 封面核过：第 1 册 廖宇夫；第 2 册 罗奕原；第 3 册 黄进炎、林秀梅；第 4 册 PDF 无封面页。
+# 「附扫码音频」以商品标题为准（PDF 版本写的是附 MP3 光盘）。
+BOOK2 = "全套一到四册，廖宇夫、林秀梅等编著，附扫码音频。"
+EDITORS = "廖宇夫 · 林秀梅 等编著"
+CTA6 = "想系统学泰语，点左下角小黄车。"
+OUTRO6 = "泰语千词，在泰国生活够用了。"
+MASCOT_SRC = REPO / "projects/_shared/mascot/thai"
+
+
+def tail6(tl: TL, L: dict) -> None:
+    tl.begin("book", "教材：基础泰语", L["book"] + L["book2"] + L["cta"])
+    tl.say("book", pre=0.15, post=0.25)
+    tl.say("book2", mark="book2", post=0.2)
+    tl.say("cta", mark="cta", post=0.5)
+    tl.begin("end", "片尾：泰语千词 · 在泰国生活够用了", L["outro"])
+    tl.say("outro", pre=0.3, mark="outro", post=1.4)
+    tl.end()
 
 
 def tail(tl: TL, L: dict) -> None:
@@ -515,14 +536,15 @@ EPISODES = {
              "พี่ชาย 哥哥 / พี่สาว 姐姐 / น้องชาย 弟弟 / น้องสาว 妹妹。原声取自《基础泰语》第 2 册第 2 课。",
     ),
     "15": dict(
+        v6=dict(title="泰语问今天星期几", slug="thai_book_jichu_15_r2", vid=1000),  # 2026-12-19 重做：铺满画面 / 片尾三样 / 吉祥物 / 新教材段
         pid="thai-book-jichu-15-weekday", pub_title="泰语星期几这样问", comp="TextbookWeekday", src="b15.tsx", plan=plan_n("cal", "星期几四句（第 2 册第 3 课原声）", "w", 4),
         title="泰语星期几，这样问", cover=("泰语星期几", "这样问"), slug="thai_book_jichu_15", series_new=True,
         book_label="第 2 册 · 第 3 课",
         lines={
-            "hook": "泰语问今天星期几，这四句就够了。",
+            "hook": "跟泰国人约时间，先得会问今天星期几。",
             "w0": "今天星期几？", "w1": "今天星期四。",
             "w2": "星期一到星期五上课。", "w3": "星期六、星期天休息。",
-            "book": "年月日在基础泰语第二册第三课，书上有星期和月份的整张表，附原声。",
+            "book": "这四句出自《基础泰语》第二册第三课。",
         },
         clips={"th_w0": (2, "03.mp3", 34.91, 36.59), "th_w1": (2, "03.mp3", 39.12, 41.15),
                "th_w2": (2, "03.mp3", 87.33, 89.35), "th_w3": (2, "03.mp3", 89.91, 92.18)},
@@ -578,14 +600,15 @@ EPISODES = {
              "原句与原声取自《基础泰语》第 2 册第 6 课。",
     ),
     "18": dict(
+        v6=dict(title="用泰语打电话4句话", slug="thai_book_jichu_18_r2", vid=1001),  # 2026-12-19 重做：铺满画面 / 片尾三样 / 吉祥物 / 新教材段
         pid="thai-book-jichu-18-phone", pub_title="泰语打电话这4句", comp="TextbookPhone", src="b18.tsx", plan=plan_n("call", "打电话四句（第 2 册第 9 课原声）", "p", 4),
         title="泰语打电话，这4句", cover=("泰语打电话", "这4句"), slug="thai_book_jichu_18", series_new=True,
         book_label="第 2 册 · 第 9 课",
         lines={
-            "hook": "用泰语打电话，转分机、找人，这四句。",
+            "hook": "在泰国打电话找人，这四句，一通电话全用上。",
             "p0": "请转分机。", "p1": "请稍等。",
             "p2": "我想找某某。", "p3": "我就是。",
-            "book": "打电话在基础泰语第二册第九课，两段电话对话，附原声。",
+            "book": "这四句出自《基础泰语》第二册第九课。",
         },
         clips={"th_p0": (2, "09.mp3", 21.04, 23.68), "th_p1": (2, "09.mp3", 41.71, 43.37),
                "th_p2": (2, "09.mp3", 94.92, 97.22), "th_p3": (2, "09.mp3", 98.11, 100.27)},
@@ -598,14 +621,15 @@ EPISODES = {
              "原句与原声取自《基础泰语》第 2 册第 9 课。",
     ),
     "19": dict(
+        v6=dict(title="泰国看病常用5句", slug="thai_book_jichu_19_r2", vid=1002),  # 2026-12-19 重做：铺满画面 / 片尾三样 / 吉祥物 / 新教材段
         pid="thai-book-jichu-19-sick", pub_title="在泰国生病这5句", comp="TextbookSick", src="b19.tsx", plan=plan_n("chart", "生病五句（第 2 册第 10 课原声）", "s", 5),
-        title="在泰国生病，这5句", cover=("在泰国生病", "这5句"), slug="thai_book_jichu_19", series_new=True,
+        title="泰国看病，常用5句", cover=("泰国看病", "常用5句"), slug="thai_book_jichu_19", series_new=True,
         book_label="第 2 册 · 第 10 课",
         lines={
-            "hook": "在泰国生病了，这五句话一定要会。",
+            "hook": "在泰国看病，从说不舒服到说发烧头疼，这五句先会。",
             "s0": "你怎么了？", "s1": "我不太舒服，感冒了。", "s2": "得赶紧去看医生。",
             "s3": "发烧吗？", "s4": "头很疼吗？",
-            "book": "疾病在基础泰语第二册第十课，两段对话，附原声。",
+            "book": "这五句出自《基础泰语》第二册第十课。",
         },
         clips={"th_s0": (2, "10.mp3", 15.73, 17.01), "th_s1": (2, "10.mp3", 22.81, 25.06),
                "th_s2": (2, "10.mp3", 27.23, 28.74), "th_s3": (2, "10.mp3", 39.48, 40.54),
@@ -638,14 +662,15 @@ EPISODES = {
              "原声取自《基础泰语》第 1 册第 4 课。",
     ),
     "20": dict(
+        v6=dict(title="泰国只有热季雨季凉季", slug="thai_book_jichu_20_r2", vid=1003),  # 2026-12-19 重做：铺满画面 / 片尾三样 / 吉祥物 / 新教材段
         pid="thai-book-jichu-20-seasons", pub_title="泰国一年只有三个季节", comp="TextbookSeasons", src="b20.tsx", plan=plan_n("wheel", "季节四句（第 2 册第 12 课原声）", "q", 4),
-        title="泰国一年只有三个季节", cover=("泰国一年", "只有三个季节"), slug="thai_book_jichu_20", series_new=True,
+        title="泰国没有春天和秋天", cover=("泰国没有", "春天和秋天"), slug="thai_book_jichu_20", series_new=True,
         book_label="第 2 册 · 第 12 课",
         lines={
-            "hook": "泰国一年只有三个季节，是哪三个？",
+            "hook": "泰国没有春天和秋天，一年只有三季，是哪三个？",
             "q0": "泰国一年有几个季节？", "q1": "有三个。",
             "q2": "热季、雨季和凉季。", "q3": "中国呢？四个。",
-            "book": "季节在基础泰语第二册第十二课，附原声。",
+            "book": "这四句出自《基础泰语》第二册第十二课。",
         },
         clips={"th_q0": (2, "12.mp3", 35.01, 37.62), "th_q1": (2, "12.mp3", 38.88, 40.20),
                "th_q2": (2, "12.mp3", 41.69, 45.60), "th_q3": (2, "12.mp3", 95.04, 96.02)},
@@ -727,7 +752,18 @@ async def build(num: str, render: bool) -> None:
         f'export const Root:React.FC=()=><Composition id="{ep["comp"]}" component={{Scene}} durationInFrames={{1800}} '
         'fps={30} width={1080} height={1920} defaultProps={{} as SceneProps} calculateMetadata={calculateMetadata}/>;\n')
 
-    L = dict(ep["lines"], cta=CTA, outro=OUTRO)
+    v6 = ep.get("v6")
+    L = dict(ep["lines"], cta=CTA, outro=OUTRO) if not v6 else dict(ep["lines"], book2=BOOK2, cta=CTA6, outro=OUTRO6)
+    mascot_ar = {}
+    if v6:
+        import struct
+        (pub / "mascot/thai").mkdir(parents=True, exist_ok=True)
+        for f in sorted(MASCOT_SRC.glob("*.png")):
+            if f.stem in ("sheet", "chin"):
+                continue
+            shutil.copy2(f, pub / "mascot/thai" / f.name)
+            w, h = struct.unpack(">II", f.read_bytes()[16:24])
+            mascot_ar[f.stem] = round(w / h, 4)
     BA = proj / "assets/book_audio"
     BA.mkdir(parents=True, exist_ok=True)
     for old in BA.glob("*.mp3") if BA.exists() else []:
@@ -750,7 +786,7 @@ async def build(num: str, render: bool) -> None:
 
     tl = TL(d)
     ep["plan"](tl, L)
-    tail(tl, L)
+    (tail6 if v6 else tail)(tl, L)
     for sc in tl.scenes:
         if sc["id"] == "book":
             sc["label"] = f'教材：基础泰语 {ep.get("book_label", "第 1 册 · 第 1 课")}'
@@ -764,6 +800,15 @@ async def build(num: str, render: bool) -> None:
         "review_timeline": [{"id": x["id"], "label": x["label"], "start": x["start"], "end": x["end"],
                              "title": x["label"], "text": x["text"], "credit": "书页与原声：《基础泰语》PDF + MP3"} for x in tl.scenes],
     }
+    if v6:
+        import re as _re
+        vol, les = map(int, _re.findall(r"\d+", ep["book_label"]))
+        b, pg, (x0, y0, x1, y1) = ep["crops"]["dlg"]
+        prefix = next(k for k in tl.marks if k.endswith("_f"))[:-2].rstrip("0123456789")
+        props["book"] = {"vol": vol, "lesson": les, "editors": EDITORS, "dlgH": round(940 * (y1 - y0) / (x1 - x0) + 20)}
+        props["outro"] = {"brand": "泰语千词", "slogan": "在泰国生活够用了", "icon": "app/qianci_icon.png", "audio": "outro.mp3"}
+        props["mascot"] = {"dir": "mascot/thai", "ar": mascot_ar, "lesson": ep["plan"].__name__, "prefix": prefix,
+                           "n": sum(1 for k in tl.marks if k.endswith("_f"))}
     save(proj / "composition/props.json", props)
     save(proj / "artifacts/props.json", props)
     save(proj / "artifacts/script.json", {
@@ -776,7 +821,20 @@ async def build(num: str, render: bool) -> None:
                      "book_pages": {k: {"book": b, "pdf_page": p, "box_at_1000w": list(x)} for k, (b, p, x) in ep["crops"].items()},
                      "tts": {"engine": "edge", "zh": ZH}},
     })
-    save(proj / "artifacts/publish.json", {
+    if v6:
+        save(proj / "artifacts/publish.json", {
+            "series_id": 1, "sub_series": "教材带货", "slug": v6["slug"], "videopublisher_id": v6["vid"],
+            "title": v6["title"], "wechat_copy": v6["title"] + " " + TAGS6,
+            "idea_notes": "【带货】商品：《基础泰语》全套 1–4 册（视频号挂邻里书堂「基础泰语全套1234册附扫码音频廖宇夫林秀梅编著」，"
+                          "抖音挂「基础泰语全套教材」）；发布时挂小黄车。2026-12-19 重做：画面铺满、片尾只留三样、加吉祥物、教材段改写。"
+                          f"库内 id {v6['vid']}，用户审过再更新入库。",
+            "publish_copy": v6["title"] + "\n" + ep["lines"]["hook"] + "\n" + ep["copy"].split("。原句")[0].split("\n原句")[0].rstrip("。") + "。\n"
+                            f"配套教材：《基础泰语》全套 1–4 册，廖宇夫、林秀梅等编著，附扫码音频；这一课在第 {vol} 册第 {les} 课。\n"
+                            "想背单词，用「泰语千词」。\n\n" + TAGS6,
+            "credits": "书页与原声：《基础泰语》；配音与剪辑：泰语千词。",
+        })
+    else:
+     save(proj / "artifacts/publish.json", {
         "series_id": 1, "sub_series": "教材带货", "slug": ep["slug"],
         "title": ep.get("pub_title", ep["title"]), "wechat_copy": ep.get("pub_title", ep["title"]),
         "idea_notes": "【带货】商品：《基础泰语》1–4 册（出版社直营店）；发布时挂小黄车。",
@@ -788,7 +846,7 @@ async def build(num: str, render: bool) -> None:
     if render:
         renders = proj / "renders"
         renders.mkdir(exist_ok=True)
-        out = renders / f"book-v{len(list(renders.glob('book-v*.mp4'))) + 1}.mp4"
+        out = renders / ("book-v6-1219.mp4" if v6 else f"book-v{len(list(renders.glob('book-v*.mp4'))) + 1}.mp4")
         subprocess.run(["npx", "remotion", "render", str(proj / "composition/index.tsx"), ep["comp"], str(out),
                         f"--props={proj / 'composition/props.json'}", f"--public-dir={pub}", "--log=error"],
                        cwd=REPO / "remotion-composer", check=True)

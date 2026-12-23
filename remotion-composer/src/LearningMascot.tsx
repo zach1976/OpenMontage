@@ -44,6 +44,7 @@ export const LearningMascot: React.FC<{p: P}> = ({p}) => {
   const f = useCurrentFrame(), t = f / 30;
   const ar = p.mascot;
   if (!ar || !Object.keys(ar).length) return null;
+  if ((p as any).coverImageSrc && t < p.coverEnd) return null;  // 12-19：照片封面上她会压住照片里孩子的脸 → 照片封面不出
   const tl = timeline(p);
   let i = 0;
   for (let k = 0; k < tl.length; k++) if (t >= tl[k][0]) i = k;

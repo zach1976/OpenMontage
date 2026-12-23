@@ -1,7 +1,7 @@
 // 系列身份与引擎：品牌行 / 场景淡入淡出 / 音轨 / 片尾（小黄车 + 学泰文字母）。
 // 各集的创意组件不放这里 —— 每集在自己的 Composition.tsx 里从零写。
 import React from "react";
-import {AbsoluteFill, Audio, Img, Sequence, staticFile, interpolate, CalculateMetadataFunction} from "remotion";
+import {AbsoluteFill, Audio, Img, Sequence, staticFile, interpolate, spring, useCurrentFrame, CalculateMetadataFunction} from "remotion";
 
 export type SceneT={id:string;start:number;end:number;label:string;text:string};
 export type BaseProps={fps:number;totalFrames:number;totalSeconds:number;num:string;cover:[string,string];marks:Record<string,number>;scenes:SceneT[];audio:{file:string;at:number}[];bgm:{file:string;volume:number}};
@@ -99,3 +99,66 @@ export const BookPeek:React.FC<{name:string;w?:number;h?:number;rot?:number;shad
   <div style={{display:"inline-block",background:"#fff",padding:10,borderRadius:8,boxShadow:shadow,transform:`rotate(${rot}deg)`}}>
     <Img src={staticFile(`book/${name}.png`)} style={{display:"block",...(w?{width:w}:{}),...(h?{height:h}:{}),...(w&&h?{objectFit:"contain"}:{})}}/>
   </div>;
+
+/* ── 2026-12-19 重做（15/18/19/20）：片尾只许三样 + 吉祥物 ───────────────────────────
+   End3：app icon ＋「泰语千词」＋「在泰国生活够用了」，别的一律不放（CLAUDE.md「片尾只许三样」）。
+   文案来自 props.outro，check_screen_text.py 会核这里的每个字段。吉祥物由 BookMascot 画在品牌字下方。 */
+export type OutroT={brand:string;slogan:string;icon:string};
+export const End3:React.FC<{p:BaseProps&{outro:OutroT};t:number;bg:string;accent:string}>=({p,t,bg,accent})=>{const s=sceneOf(p,"end");const a=ease(t,s.start,s.start+0.5);const b=ease(t,s.start+0.25,s.start+0.8);return <AbsoluteFill style={{background:bg}}>
+  <div style={{position:"absolute",top:300,left:0,right:0,display:"flex",justifyContent:"center",opacity:a,transform:`scale(${0.85+0.15*a})`}}>
+    <Img src={staticFile(p.outro.icon)} style={{width:340,height:340,borderRadius:76,border:`6px solid ${accent}`,boxShadow:"0 30px 70px rgba(0,0,0,.35)"}}/></div>
+  <div style={{position:"absolute",top:720,left:0,right:0,textAlign:"center",fontFamily:ZH,fontWeight:900,fontSize:150,color:"#fff",letterSpacing:10,opacity:b}}>{p.outro.brand}</div>
+  <div style={{position:"absolute",top:930,left:0,right:0,textAlign:"center",fontFamily:ZH,fontWeight:800,fontSize:74,color:accent,letterSpacing:6,opacity:b}}>{p.outro.slogan}</div>
+</AbsoluteFill>;};
+
+/* BookMascot：泰语字母 app 的粉色泰服小女孩（projects/_shared/mascot/thai）。
+   封面第 0 帧不出（0.7 秒后从右下角弹上来，标题在核心带 660–1260，她在 1420 以下）；
+   正课站纸面左下角（内容都收在纸面 y≤1450 以内）：中文讲解 → 指着；书的原声 → 张嘴领读；跟读空档 → 侧耳听；
+   教材段站右下角；片尾站在「在泰国生活够用了」下方正中，先指再点赞。 */
+export type MascotT={dir:string;ar:Record<string,number>;lesson:string;n:number;prefix:string};
+type Spot={cx:number;bottom:number;h:number;flip?:boolean};
+const SPOT:Record<string,Spot>={cover:{cx:905,bottom:1880,h:430},lesson:{cx:172,bottom:1845,h:425,flip:true},book:{cx:900,bottom:1850,h:400},end:{cx:540,bottom:1560,h:400}};
+export const BookMascot:React.FC<{p:BaseProps&{mascot:MascotT}}>=({p})=>{
+  const f=useCurrentFrame();const t=f/p.fps;const m=p.mascot;if(!m)return null;
+  const sc=p.scenes.find(s=>t>=s.start&&t<s.end)??p.scenes[p.scenes.length-1];
+  const kind=sc.id==="cover"?"cover":sc.id==="book"?"book":sc.id==="end"?"end":"lesson";
+  const enter=sc.id==="cover"?sc.start+0.7:sc.start+0.15;if(t<enter)return null;
+  const mk=p.marks;let pose="point",swap=enter;const set=(at:number,ps:string)=>{if(t>=at&&at>=swap){pose=ps;swap=at;}};
+  if(kind==="cover")pose="wave";
+  if(kind==="lesson"){for(let i=0;i<m.n;i++){const k=`${m.prefix}${i}`;if(mk[k]===undefined)continue;
+      set(mk[k],"point");set(mk[`${k}_a`]-0.05,"speak");set(mk[`${k}_f`],"listen");set(mk[`${k}_e`],"point");}
+    set(sc.end-0.9,"thumbs");}
+  if(kind==="book"){set(mk.book2??1e9,"wai");set(mk.cta??1e9,"point");}
+  if(kind==="end"){set(sc.start+1.6,"thumbs");}
+  const real=m.ar[pose]?pose:"point";const sp=SPOT[kind];
+  const lf=f-Math.round(enter*p.fps);const inS=spring({frame:lf,fps:p.fps,config:{damping:10,stiffness:140}});
+  const out=interpolate(t,[sc.end-0.25,sc.end],[1,kind==="end"?1:0],cl);
+  const sw=f-Math.round(swap*p.fps);const pop=sw>=0&&sw<12&&swap>enter+0.05?1-Math.sin(sw/12*Math.PI)*0.08:1;
+  const bob=Math.sin(t*Math.PI*1.1)*5,rot=Math.sin(t*Math.PI*0.9)*1.6,br=1+Math.sin(t*Math.PI*0.8)*0.012;
+  const w=sp.h*m.ar[real];const scl=Math.max(0,inS)*out;if(scl<=0.001)return null;
+  return <div style={{position:"absolute",left:sp.cx-w/2,top:sp.bottom-sp.h,width:w,height:sp.h,pointerEvents:"none",transform:`translateY(${bob+(1-Math.min(1,inS))*40}px) rotate(${rot}deg) scale(${scl})`,transformOrigin:"50% 100%"}}>
+    <div style={{position:"absolute",left:"18%",width:"64%",bottom:-8,height:24,borderRadius:"50%",background:"rgba(0,0,0,.32)",filter:"blur(8px)"}}/>
+    <Img src={staticFile(`${m.dir}/${real}.png`)} style={{width:"100%",display:"block",transform:`scale(${(sp.flip?-1:1)*br*(2-pop)}, ${br*pop})`,transformOrigin:"50% 100%",filter:"drop-shadow(0 8px 18px rgba(0,0,0,.4))"}}/>
+  </div>;};
+
+/* BookSell：教材段（纸面内坐标，y 收在 1440 以内，右下角留给吉祥物）。
+   前半段：本课出自第 X 册第 Y 课 + 这一课的书页；book2 起：全套 1–4 册封面 + 编著者 + 扫码音频；cta 起：点左下角小黄车。
+   书影只用《基础泰语》PDF 封面拼图（img/books.png），不用《新编基础泰语》。 */
+export const BookSell:React.FC<{p:BaseProps;t:number;vol:number;lesson:number;ink:string;accent:string;bg:string;editors:string;dlgH:number}>=({p,t,vol,lesson,ink,accent,bg,editors,dlgH})=>{
+  const s=sceneOf(p,"book");const m=p.marks;const b2=m.book2??s.end;const a1=ease(t,s.start,s.start+0.6)*interpolate(t,[b2-0.2,b2+0.1],[1,0],cl);
+  const a2=ease(t,b2,b2+0.5);const a3=ease(t,m.cta??s.end,(m.cta??s.end)+0.4);const bob=Math.sin(t*6)*12;
+  return <AbsoluteFill style={{background:bg}}>
+    <div style={{opacity:a1}}>
+      <div style={{position:"absolute",top:300,left:0,right:0,textAlign:"center",fontFamily:ZH,fontWeight:800,fontSize:52,color:ink,opacity:.7,letterSpacing:6}}>这一课出自《基础泰语》</div>
+      <div style={{position:"absolute",top:380,left:0,right:0,textAlign:"center",fontFamily:ZH,fontWeight:900,fontSize:112,color:ink}}>第 <span style={{color:accent}}>{vol}</span> 册 · 第 <span style={{color:accent}}>{lesson}</span> 课</div>
+      <div style={{position:"absolute",top:560+Math.max(0,(860-dlgH)/2)+(1-a1)*40,left:0,right:0,display:"flex",justifyContent:"center"}}><BookPeek name="dlg" w={940} rot={-1.2} shadow="0 30px 70px rgba(0,0,0,.28)"/></div>
+    </div>
+    <div style={{opacity:a2}}>
+      <div style={{position:"absolute",top:290,left:0,right:0,textAlign:"center",fontFamily:ZH,fontWeight:900,fontSize:84,color:ink}}>《基础泰语》<span style={{color:accent}}>全套 1–4 册</span></div>
+      <div style={{position:"absolute",top:420+(1-a2)*40,left:150}}><Books w={780} radius={22}/></div>
+      <div style={{position:"absolute",top:1150,left:0,right:0,textAlign:"center",fontFamily:ZH,fontWeight:800,fontSize:56,color:ink}}>{editors}</div>
+      <div style={{position:"absolute",top:1240,left:0,right:0,display:"flex",justifyContent:"center"}}><div style={{fontFamily:ZH,fontWeight:800,fontSize:46,color:"#fff",background:accent,borderRadius:50,padding:"8px 40px",letterSpacing:4}}>附扫码音频</div></div>
+    </div>
+    <div style={{position:"absolute",top:1340,left:0,right:0,textAlign:"center",fontFamily:ZH,fontWeight:900,fontSize:84,color:ink,opacity:a3}}>点左下角<span style={{color:accent}}>小黄车</span></div>
+    <svg style={{position:"absolute",left:40,top:1300+bob,opacity:a3}} width="150" height="150" viewBox="0 0 220 200"><path d="M200 10 Q 120 40 50 150" stroke={accent} strokeWidth="16" fill="none" strokeLinecap="round"/><path d="M28 112 L 44 170 L 98 150" stroke={accent} strokeWidth="16" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>
+  </AbsoluteFill>;};

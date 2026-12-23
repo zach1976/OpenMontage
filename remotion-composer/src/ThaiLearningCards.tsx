@@ -30,6 +30,7 @@ export type ThaiLearningItem = {
   start: number;
   end: number;
   imageSrc?: string;
+  photoSquare?: boolean;   // 2026-12-19：整张方图大幅显示（小名那集用户打回横条裁切），卡内换成「词 → 大图 → 谐音+中文」
   phase?: "lesson" | "analysis";
 };
 
@@ -47,7 +48,9 @@ export type ThaiLearningCardsProps = {
   narrationSrc: string;
   musicSrc: string;
   backgroundSrc?: string;
+  cardBackgroundSrc?: string;      // 2026-12-22：教学卡页的整幅底图（不传＝原来的渐变底）
   musicGain?: number;              // 垫乐倍率，默认 1（蘸酱那集要听得出泰国味，给 2.5）
+  coverFull?: boolean;             // 2026-12-19：封面整张由 ChatGPT 出（字也在图里），代码只铺图，不叠任何东西
   coverImageSrc?: string;          // 照片封面：整幅实物图 + 中段两行等大标题（蘸酱那集起）
   coverLines?: [string, string];
   appIconSrc?: string;
@@ -123,6 +126,7 @@ const CoverPhoto: React.FC<{p: ThaiLearningCardsProps}> = ({p}) => {
   const f = useCurrentFrame();
   const gold = p.accent2 ?? "#F5C45A";
   const brand = p.seriesName.includes("越南语") ? "越南语千词" : "泰语千词";
+  if (p.coverFull) return <AbsoluteFill style={{background: "#140C08"}}><Img src={staticFile(p.coverImageSrc!)} style={{position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover"}} /></AbsoluteFill>;
   const [l1, l2] = p.coverLines ?? [p.coverTitle ?? p.topic, ""];
   const size = Math.min(168, Math.floor(900 / Math.max(l1.length, l2.length, 1)));
   return <AbsoluteFill style={{background: "#140C08"}}>
@@ -508,13 +512,28 @@ const CardV1: React.FC<{p: ThaiLearningCardsProps; item: ThaiLearningItem; index
         <path d="M 750 220 C 960 150 1160 280 1190 510" fill="none" stroke="#D2A8DE" strokeWidth={2} opacity={.12} />
         <path d="M -120 1750 C 210 1550 460 1660 620 1940" fill="none" stroke="#A4A2CE" strokeWidth={2} opacity={.13} />
       </svg>
+      {p.cardBackgroundSrc ? <Img src={staticFile(p.cardBackgroundSrc)} style={{position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover"}} /> : null}
     </AbsoluteFill>
     <div style={{position: "absolute", top: 60, left: 48, height: 74, padding: "0 30px", borderRadius: 37, background: "#FFF7F4", border: "1px solid #FFFFFF", boxShadow: "0 8px 20px #10182726", display: "flex", alignItems: "center", fontFamily: ZH, fontSize: 29, fontWeight: 700, color: "#2A2733", letterSpacing: 1}}>{p.seriesName}</div>
     <div style={{position: "absolute", top: 62, right: 48, width: 132, height: 68, borderRadius: 34, background: "#282638", boxShadow: "0 8px 18px #0A152A33", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: ZH, fontSize: 29, fontWeight: 600, color: "#FFF"}}>{label}</div>
     <div style={{position: "absolute", left: 42, top: 327, width: 980, height: 1060, borderRadius: 72, background: `linear-gradient(135deg, #FFE49C, ${gold})`, transform: "rotate(1.5deg)", boxShadow: "0 16px 30px #10182720"}} />
     <div style={{position: "absolute", left: 76, top: 346, width: 966, height: 1060, borderRadius: 72, background: `linear-gradient(145deg, #D9BCEB, ${accent}99)`, transform: "rotate(-1.2deg)", boxShadow: "0 18px 34px #10182724"}} />
     <div style={{position: "absolute", left: 58, top: 350, width: 964, height: 1020, borderRadius: 68, background: "#FFF9F7", border: "2px solid #FFFFFF", boxShadow: "0 24px 65px #0717234D", overflow: "hidden"}}>
-      <div style={{opacity: tail, transform: `translateY(${-out}px)`}}>
+      {item.photoSquare && item.photoSrc ? <div style={{opacity: tail, transform: `translateY(${-out}px)`}}>
+        <div style={{position: "absolute", left: 58, top: 40, fontFamily: ZH, fontSize: 37, fontWeight: 700, letterSpacing: 1, color: accent}}>{isVi ? "越南语先念" : "泰语先念"}</div>
+        <div style={{position: "absolute", left: 58, top: 106, width: 90, height: 7, borderRadius: 4, background: gold}} />
+        <div style={{position: "absolute", left: 30, right: 30, top: 118, height: 150, display: "flex", alignItems: "center", justifyContent: "center", ...enterA(f, 0, 12, 22)}}>
+          <div style={{fontFamily: TH, fontSize: Math.min(thSize, 100), fontWeight: 800, lineHeight: 1.5, color: "#102430", whiteSpace: "nowrap"}}>{item.thai}</div>
+        </div>
+        <div style={{position: "absolute", left: 202, top: 276, width: 560, height: 560, borderRadius: 40, overflow: "hidden", boxShadow: "0 14px 34px #10182733", ...enterA(f, 8, 14, 18)}}>
+          <Img src={staticFile(item.photoSrc)} style={{width: "100%", height: "100%", objectFit: "contain", background: "#EFE6DE"}} />
+        </div>
+        <div style={{position: "absolute", left: 0, right: 0, top: 862, display: "flex", justifyContent: "center", gap: 22, ...enterA(f, 14, 12, 14)}}>
+          <div style={{height: 92, padding: "0 32px", borderRadius: 46, background: "linear-gradient(90deg, #F3E8F1, #EAD8EE)", display: "flex", alignItems: "center", fontFamily: ZH, fontSize: 34, color: "#505260", whiteSpace: "nowrap"}}>谐音 · {item.homophone}</div>
+          <div style={{height: 92, padding: "0 40px", borderRadius: 46, background: "linear-gradient(180deg, #FFF9F0, #FFF0D9)", border: `2px solid ${gold}`, display: "flex", alignItems: "center", fontFamily: ZH, fontSize: 52, fontWeight: 700, color: "#102430", whiteSpace: "nowrap"}}>{item.chinese}</div>
+        </div>
+        {item.note ? <div style={{position: "absolute", left: 0, right: 0, top: 968, fontFamily: ZH, fontSize: 30, color: "#505260", textAlign: "center"}}>{item.note}</div> : null}
+      </div> : <div style={{opacity: tail, transform: `translateY(${-out}px)`}}>
         <div style={{position: "absolute", left: 58, top: 40, fontFamily: ZH, fontSize: 37, fontWeight: 700, letterSpacing: 1, color: accent}}>{phase === "analysis" ? "常用词分析" : (isVi ? "越南语先念" : "泰语先念")}</div>
         <div style={{position: "absolute", left: 58, top: 116, width: 90, height: 7, borderRadius: 4, background: gold}} />
         <div style={{position: "absolute", left: 30, right: 30, top: 150, height: 200, display: "flex", alignItems: "center", justifyContent: "center", ...enterA(f, 0, 12, 22)}}>
@@ -528,7 +547,7 @@ const CardV1: React.FC<{p: ThaiLearningCardsProps; item: ThaiLearningItem; index
           <div style={{minWidth: 560, maxWidth: 880, minHeight: 140, padding: "10px 48px", borderRadius: 70, background: "linear-gradient(180deg, #FFF9F0, #FFF0D9)", border: `2px solid ${gold}`, boxShadow: "0 8px 20px #AD81351A", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: ZH, fontSize: item.chinese.length > 10 ? 54 : 70, fontWeight: 700, letterSpacing: 2, lineHeight: 1.3, color: "#102430", textAlign: "center"}}>{item.chinese}</div>
         </div>
         <div style={{position: "absolute", left: 80, top: 702, width: 804, height: 275}}>
-          {item.photoSrc ? <div style={{position: "absolute", left: -10, right: -10, top: -6, height: 300, borderRadius: 34, overflow: "hidden", boxShadow: "0 10px 26px #10182730", ...enterA(f, 14, 16, 18)}}>
+          {item.photoSrc ? <div style={{position: "absolute", left: -10, right: -10, top: -6, height: item.note ? 248 : 300, borderRadius: 34, overflow: "hidden", boxShadow: "0 10px 26px #10182730", ...enterA(f, 14, 16, 18)}}>
             <Img src={staticFile(item.photoSrc)} style={{width: "100%", height: "100%", objectFit: "cover", transform: `scale(${1.04 + f * 0.0004})`}} />
           </div> : hasBreak ? <div style={{display: "grid", gridTemplateColumns: `repeat(${Math.min(item.breakdown!.length, 4)}, minmax(0, 1fr))`, gap: 14, paddingTop: 30, ...enterA(f, 16, 18, 24)}}>
             {item.breakdown!.map((w, i) => {
@@ -554,7 +573,7 @@ const CardV1: React.FC<{p: ThaiLearningCardsProps; item: ThaiLearningItem; index
           </>}
           {item.note ? <div style={{position: "absolute", left: 0, right: 0, bottom: -40, fontFamily: ZH, fontSize: 30, color: "#505260", textAlign: "center", lineHeight: 1.4}}>{item.note}</div> : null}
         </div>
-      </div>
+      </div>}
     </div>
     {item.photoSrc && hasBreak ? <div style={{position: "absolute", left: 70, right: 70, top: 1412, display: "grid", gridTemplateColumns: `repeat(${Math.min(item.breakdown!.length, 4)}, minmax(0, 1fr))`, gap: 12, ...enterA(f, 22, 14, 18)}}>
       {item.breakdown!.map((w, i) => {
