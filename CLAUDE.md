@@ -638,6 +638,7 @@ Yunjian 是叙述/评书底子，胸腔共鸣厚，本身就够沉；**压调只
 
 **1. 给 AI 演员（豆包 / Flow / 即梦等真人片）的提示词只写外语原文，不写中文谐音。**
 写法：`接着用标准泰语（清晰、慢一点、声调准确）说“นวดแผนไทย，”`，越南语同理写「标准越南语」。
+**★ 定死（2026-12-19 用户：「一定要定死，绝对不可以给谐音」）**：`pron_prompt.guard()` 挂在所有提交点的最底层（`flow_cdp.send_text`、`dialogue_live/doubao_cdp.send_text`、`doubao_run_ep*.send_chat`），命中直接退出码 5，**不许加开关绕过**。
 **禁**：「用泰语腔调说“怒 盼 泰”」「发音就是…」「括号里是中文近似读音」「读作…」。
 演员拿到谐音就照着念普通话（Whisper 听出来是「该」「东拜」「迈配」），这正是 Ep18–26 发音不准的根子。
 画面上给观众看的谐音（高频词卡、词卡 `xie`）是用户要的功能，不受影响。
@@ -791,4 +792,10 @@ builder 生成的 `index.tsx` 用 `real_mascot.wrap_index(comp)` 把她叠在组
 - `build_doubao_funny.py`、`build_viet_single.py` 默认开（`--no-mascot` 关）；新写的真人片 builder 照 docstring 抄四行。
   渲完 builder 自动跑 `real_mascot.check`（每 0.2 秒重测脸，和她的框相交数必须为 0，结果 `artifacts/mascot_check.json`）。
 - `build_doubao_funny.py --visual-only`：只改画面时复用上一版 broll/bgm/segs，不重跑去水印和 htdemucs，音轨与上一版同源。
+
+## 🧒 动画人物图统一放公共库 ★（2026-12-23 用户：「所有的动画人物的图都可以放到一个共享的库里面」）
+
+库在 `projects/shared_image/characters/`（看图：`index.html`；脚本读 `index.json`）：泰国 / 越南女孩的动作、表情贴纸、梗图（含透明底 `_cut.png`）。
+**出新图之前先来库里找能用的**；新图出好后在 `scripts/collect_characters.py` 的 `ITEMS` 加一行重跑，就进库。
+`projects/_shared/mascot/` 仍是各 builder 直接引用的源，别删。写实小孩 / 演员照片不进这个库。
 
