@@ -123,7 +123,7 @@ FLOW_SPECS = {
         "hook": 'Action: She gestures toward the hotel reception desk behind her with a friendly smile. Speech (clear natural Mandarin): "在越南住酒店怎么跟前台沟通？记住这四句，入住退房都好用！"',
         "cards": [
             'Action: She raises one finger with a polite warm smile. Speech (Mandarin + authentic Vietnamese): "第一句，" then clear Vietnamese "Tôi đã đặt phòng trước，" pause 0.4s, then Mandarin "我提前订好房间了！到前台先说这句，再把护照递过去。"',
-            'Action: She raises two fingers and lifts her phone slightly with a curious look. Speech (Mandarin + authentic Vietnamese): "第二句，" then clear Vietnamese "Mật khẩu Wi-Fi là gì，" pause 0.4s, then Mandarin "Wi-Fi密码是多少？办完入住顺口问一句最方便。"',
+            'Action: She raises two fingers and smiles curiously at the camera. Speech (Mandarin + authentic Vietnamese): "第二句，" then clear Vietnamese "Mật khẩu Wi-Fi là gì，" pause 0.4s, then Mandarin "无线网密码是多少？办完入住顺口问一句。"',
             'Action: She raises three fingers with a cheerful smile. Speech (Mandarin + authentic Vietnamese): "第三句，" then clear Vietnamese "Bữa sáng mấy giờ，" pause 0.4s, then Mandarin "早餐几点？越南酒店早餐常有河粉，可别错过。"',
             'Action: She raises four fingers and taps her wrist as if checking the time. Speech (Mandarin + authentic Vietnamese): "第四句，" then clear Vietnamese "Mấy giờ phải trả phòng，" pause 0.4s, then Mandarin "几点必须退房？问清楚时间，最后一天安排更从容。"',
         ],
@@ -317,6 +317,16 @@ def main() -> int:
         + [("outro", f"{spec['char']} {spec['outro']} Generate video directly in 9:16 vertical format (720p, 8s).")]
     )
 
+    # 2026-12-19 用户：给演员的文案只写泰文/越南文原文，不给中文谐音。没拍的段里有谐音写法就拒绝提交（同 doubao_run_funny）
+    sys.path.insert(0, str(REPO / "scripts"))
+    import pron_prompt
+    bad = [(n, pron_prompt.has_homophone(pr)) for n, pr in clips
+           if not ((flow_clips / f"{n}.mp4").exists() and (flow_clips / f"{n}.mp4").stat().st_size > 200_000)
+           and pron_prompt.has_homophone(pr)]
+    if bad:
+        print(f"⛔ {pid} 提示词里还有中文谐音写法，拒绝提交：{bad}", flush=True)
+        return 5
+
     reload_current_flow_tab()
 
     acct = os.environ.get("FLOW_ACCOUNT", "")
@@ -329,6 +339,7 @@ def main() -> int:
             return 4
         r = fc("new", timeout=90)
         if r.returncode != 0:
+            print("  ✗ new project failed:", (r.stderr or r.stdout).strip()[-300:], flush=True)
             return r.returncode
         st = json.loads(stf.read_text()) if stf.exists() else {}
         st["ep"] = pid
@@ -339,6 +350,7 @@ def main() -> int:
     if not st.get("anchor_uploaded"):
         r = fc("upload", str(anchor), timeout=120)
         if r.returncode != 0:
+            print("  ✗ upload anchor failed:", (r.stderr or r.stdout).strip()[-300:], flush=True)
             return r.returncode
         st = json.loads(stf.read_text()) if stf.exists() else {}
         st["anchor_uploaded"] = True

@@ -232,8 +232,20 @@ def collect_scenes(props: dict | None, script: dict | None) -> list[dict]:
                                           " · ".join(beats) if beats else ""] if x),
             "text": narration.get("s06_reveal", ""), "credit": "",
         })
+    # ThaiLearningCards 底盘（口头禅 / 小名 / 招牌）：items 带绝对起止秒，片尾起点在 outroStart
+    for i, it in enumerate(props.get("items") or [], 1):
+        if isinstance(it, dict) and "start" in it:
+            scenes.append({
+                "id": f"item{i:02d}", "label": f"{i:02d} · {it.get('chinese', '')}",
+                "thai": it.get("thai", ""), "start": it["start"], "end": it.get("end", it["start"]),
+                "title": f"谐音 {it['homophone']}" if it.get("homophone") else "",
+                "sub": it.get("note", ""), "text": "", "credit": "",
+            })
     o = props.get("outro")
-    if o:
+    if o and "start" not in o and props.get("outroStart") is not None:
+        o = {**o, "start": props["outroStart"],
+             "dur": round(props.get("durationSeconds", props["outroStart"]) - props["outroStart"], 2)}
+    if o and "start" in o:
         scenes.append({
             "id": "s07_outro", "label": "片尾", "thai": "",
             "start": o["start"], "end": round(o["start"] + o["dur"], 2),
@@ -318,8 +330,8 @@ def build_html(ctx: dict) -> str:
     --panel-2:  #1A2E4D;
     --line:     #24395C;
     --ink:      #EDE5D4;
-    --ink-soft: #93A3BC;
-    --ink-dim:  #61738F;
+    --ink-soft: #B4C1D4;
+    --ink-dim:  #94A5BF;
     --gold:     #C9A24B;
     --gold-lift:#E5CFA0;
     --ok:       #5FB683;

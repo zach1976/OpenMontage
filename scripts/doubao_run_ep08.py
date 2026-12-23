@@ -180,6 +180,7 @@ def attach_anchor(cdp: TabCDP) -> bool:
 
 
 def send_chat(cdp: TabCDP, text: str):
+    import sys as _s; _s.path.insert(0, "/Users/zhenyusong/projects/OpenMontage/scripts"); import pron_prompt as _pp; _pp.guard(text, 'scripts/doubao_run_ep08.py')  # 12-19 谐音硬拦截
     js_text = json.dumps(text)
     ok = cdp.ev(f"""(() => {{
       const ed = document.querySelector(".tiptap.ProseMirror");

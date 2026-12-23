@@ -1,4 +1,5 @@
 #!/bin/bash
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"  # 12-19：launchd 下找不到 ffmpeg，发音校验 rc=1
 # 趣味泰语豆包批量续跑（2026-12-11 建；12-18 起跑 Ep25–29）。
 # 依次跑每集 4 段；一个豆包 tab 额度用完（退出码 4）换另一个 tab；两个都用完就停，下次接着跑。全部出齐后什么也不做。
 cd /Users/zhenyusong/projects/OpenMontage
@@ -21,7 +22,9 @@ ti=0
 # 2026-12-18：Ep18–21/24 已于 12-15 出齐，换成 Ep25–29（定妆照均为固定角色 anchor_cand_F）
 # 2026-12-18 下午：用户批的三个 POV 小剧情接在 Ep29 后面（只追加，前面顺序不动）：
 #   房东 5 段 → 没关系 01–05 各 2 段 → 越南爸妈 5 段（剧本 scripts/setup_stories_1218.py，审读页 projects/_review/stories_1218.html）
+# 2026-12-19：用户批的「泰国人说这4句其实在……」Ep30–34 插在 Ep29 后面（其余顺序不动；剧本 scripts/setup_thai_mean_1219.py）
 for pid in thai-1000-25-massage thai-1000-26-fruit thai-1000-27-money thai-1000-28-mood thai-1000-29-haircut \
+           thai-1000-30-angry thai-1000-31-care thai-1000-32-complain thai-1000-33-hurry thai-1000-34-polite \
            thai-1000-story-landlord thai-1000-maipenrai-01 thai-1000-maipenrai-02 thai-1000-maipenrai-03 \
            thai-1000-maipenrai-04 thai-1000-maipenrai-05 viet-1000-story-bama; do
   need=$(python3 -c "import json;print(len(json.load(open('projects/$pid/doubao_clips.json'))['clips']))")

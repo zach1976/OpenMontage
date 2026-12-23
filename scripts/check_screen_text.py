@@ -18,7 +18,8 @@ LIMITS = {"note": (12, 2), "beat": (12, 2), "sub": (14, 2), "line1": (10, 1), "l
           "t1": (8, 1), "t2": (6, 1), "plaque": (12, 1), "foot": (20, 1)}
 FILLER = ["因为", "所以", "而且", "不管", "很多时候", "有意思的是", "也就是说", "其实就是", "这样一来"]
 
-OUTRO_OK = {"泰语千词", "在泰国生活够用了", "越南语千词", "在越南生活够用了",
+OUTRO_OK = {"学习泰语，从", "学泰语字母", "开始",   # 字母 app 系列（2026-12-23 用户定的片尾句）
+            "泰语千词", "在泰国生活够用了", "越南语千词", "在越南生活够用了",
             "泰语千词，在泰国生活够用了", "越南语千词，在越南生活够用了",
             "泰语千词，在泰国生活够用了。", "越南语千词，在越南生活够用了。"}
 OUTRO_SKIP = {"audio", "src", "icon", "color", "accent", "bg", "variant", "lang"}
@@ -70,7 +71,7 @@ def main():
                 rc = 1
                 continue
         bad = []
-        h = d.get("hook") or {}
+        h = d.get("hook") if isinstance(d.get("hook"), dict) else {}   # ThaiLearningCards 的 hook 是一句字符串
         cov = h.get("cover") or h
         check("line1", cov.get("line1"), "封面 line1", bad)
         check("line2", cov.get("line2"), "封面 line2", bad)
@@ -95,6 +96,13 @@ def main():
                 bad.append(("封面 多余字段", f"{lab}不该上封面", str(po.get(k))[:24]))
         for c in d.get("cards", []):
             check("note", c.get("note"), f"卡 {c.get('id')} note", bad)
+        # ThaiLearningCards（口头禅 / 小名等卡片底盘）：条目 note、照片封面的两行标题
+        for i, c in enumerate(d.get("items") or [], 1):
+            if isinstance(c, dict):
+                check("note", c.get("note"), f"条目 {i} note", bad)
+        cl = d.get("coverLines") or []
+        if cl and vlen("".join(cl)) > 12:
+            bad.append(("封面 标题合计", f"{vlen(''.join(cl)):g} 字宽 > 12", " / ".join(cl)))
         r = d.get("reveal") or {}
         for i, b in enumerate(r.get("beats") or [], 1):
             check("beat", b, f"反转 beat{i}", bad)

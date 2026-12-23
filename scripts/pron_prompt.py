@@ -130,3 +130,12 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def guard(text: str, where: str = "") -> None:
+    """★ 2026-12-19 用户：「一定要定死，绝对不可以给谐音」。所有往豆包 / Flow 提交提示词的最底层函数都调它，
+    命中谐音写法直接退出码 5，不提交。不要绕过、不要加开关；文案有问题就改文案（--fix）。"""
+    bad = has_homophone(text)
+    if bad:
+        print(f"⛔ {where} 提示词里有中文谐音写法 {bad}，拒绝提交。只许写泰文/越南文原文。", flush=True)
+        raise SystemExit(5)

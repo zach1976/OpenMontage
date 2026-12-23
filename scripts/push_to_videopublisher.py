@@ -36,7 +36,8 @@ ENV = LANG1000 / ".env"
 
 # series_id → (白名单根目录, 账号名)
 SERIES = {1: (LANG1000 / "marketing" / "video", "泰语千词"),
-          2: (LANG1000 / "marketing" / "video" / "vietnamese", "越南语千词")}
+          2: (LANG1000 / "marketing" / "video" / "vietnamese", "越南语千词"),
+          3: (Path.home() / "projects" / "learn_thai" / "marketing" / "video", "学泰语字母")}  # 后台系列名「每天学一个泰语字母」
 # sub_series → 落哪个子目录
 SUBDIR = {"泰国小名": "series_nickname", "泰国人的英文名": "series_nickname",
           "怎么称呼": "series_nickname", "高频词": "series_high_freq_word",
@@ -55,11 +56,12 @@ SUBDIR = {"泰国小名": "series_nickname", "泰国人的英文名": "series_ni
            "泰语神曲": "series_song", "神曲跟唱": "series_song",
            "泰文字母歌逐词教学": "series_song",
           "教材带货": "series_textbook",
+          "泰国旅行好物": "series_shop",
           "泰国人生小语": "series_quotes", "越南人生小语": "series_quotes",
           "原创歌曲": "series_song"}
 # 少数子系列在两个号下的目录名不一样 —— 越南语那边高频词的老目录叫 series_high_freq
 # （没有 _word 后缀），跟着老目录走，别新开一个平行目录。
-SUBDIR_BY_SERIES = {(2, "高频词"): "series_high_freq"}
+SUBDIR_BY_SERIES = {(2, "高频词"): "series_high_freq", (3, "每天写会一个泰语字母"): "series_write_letter"}
 
 
 def load_env() -> dict:
@@ -80,7 +82,7 @@ def latest_mp4(proj: Path) -> Path | None:
 # 发布时勾不勾「AI 生成」由 videopublisher/autopost 判断：子系列在 vp_profile 的 ai_people 里，
 # 或 video_id 在 autopost/ai_label_ids.json 里。这里把 ai_generated=true 的片子逐条登记进后者。
 AI_LABEL_IDS = Path(__file__).resolve().parents[2] / "videopublisher/autopost/ai_label_ids.json"
-AI_PROFILE_BY_SERIES = {"1": "th", "2": "vn"}
+AI_PROFILE_BY_SERIES = {"1": "th", "2": "vn", "3": "th"}
 
 
 def _is_ai(m: dict) -> bool:

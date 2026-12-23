@@ -2,6 +2,8 @@
 # 每天 16:30（launchd com.zach.flow-1630）：Flow 两个号刷新后把额度用掉。2026-12-12 用户同意。
 # 按 EPS 顺序拍；先 th 号，额度不足（rc=4）换 vn 号接着拍同一集；两号都不足就停。已出的段自动跳过。
 cd /Users/zhenyusong/projects/OpenMontage
+# 2026-12-23：launchd 的 PATH 没有 Homebrew，发音校验里的 whisper 找不到 ffmpeg 直接崩（V06 rc=1）
+export PATH="/opt/homebrew/bin:$PATH"
 PY=/Users/zhenyusong/.venvs/launchd-jobs/bin/python
 LOG=projects/_shared/flow_live/daily_jobs.log
 # 2026-12-18 用户：「所有的泰语发音和越南语的发音需要做校验」—— 6 段出齐就跑发音校验（装了 whisper 的 python）。
@@ -16,7 +18,7 @@ nflow() { ls projects/$1/assets/flow_clips/{hook,c1,c2,c3,c4,outro}.mp4 2>/dev/n
 # 2026-12-18 下午：情绪真人版 V11–V15 接在 V06–V10 后面（只追加，不改前面顺序）
 EPS=(v06 v07 v08 v09 v10 v11 v12 v13 v14 v15)
 ACCTS=(th vn)
-TABS=(E4B56D68ECC4B19FAD377035CCB35C55 E4342A178DF2F8A8CCA0BE54D31EF597)
+TABS=(E4B56D68ECC4B19FAD377035CCB35C55 55F8BAA83CBF3DF03BABFD8F645CDC1C)
 echo "=== $(date '+%F %T') flow start" >> $LOG
 ai=0
 for ep in "${EPS[@]}"; do

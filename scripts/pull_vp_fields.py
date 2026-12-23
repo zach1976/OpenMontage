@@ -68,7 +68,7 @@ def fetch(slugs: list[str]) -> dict:
         hdr = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
         want = set(slugs)
         out = {}
-        for sid in (1, 2):
+        for sid in (1, 2, 3):
             r = requests.get(f"{base}/api/videos?series_id={sid}", headers=hdr, timeout=20)
             if r.ok:
                 for v in r.json().get("videos", []):

@@ -11,6 +11,7 @@
   ① thai1000 app 自带录音（Azure Premwadee，女声，和女演员同性别）：assets/audio/md5(词)[:12]_word.mp3；
   ② edge-tts th-TH-PremwadeeNeural（同一个音色），缓存在 projects/<pid>/assets/dub/，下次重建不联网；
   ③ th-TH-NiwatNeural（男声）只作最后兜底，报告里会标出来。
+  男演员（EPS[pid]["actor"] == "male"）跳过①②，直接用 Niwat 男声。
 
 配置写在 build_doubao_funny.py 的 EPS[pid]["dub"]：[{clip, start, end, th}]，start/end 是演员念这个词的
 人声起止（相对 assets/raw/clipN.mp4，秒）。
@@ -52,19 +53,28 @@ def _read(p: Path) -> np.ndarray:
 
 def source(proj: Path, th: str, prefer: str | None = None) -> tuple[Path, str]:
     """返回（原始发音文件，来源说明）。edge-tts 的结果存进项目，保证可复现。
-    prefer="edge"：跳过 app 录音（用户听了 app 那条觉得不对时用，比如 อิ่ม 太短像 อิน）。"""
+    prefer="edge"：跳过 app 录音（用户听了 app 那条觉得不对时用，比如 อิ่ม 太短像 อิน）。
+    prefer="male"：男演员（2026-12-19 Ep26/27 泰男）—— app 录音和 Premwadee 都是女声，男脸配女声更怪，
+                   直接用 edge-tts th-TH-NiwatNeural 男声。"""
     h = hashlib.md5(th.encode()).hexdigest()[:12]
+    # "male@+10%"：指定语速（演员这一段太短、atempo 封顶 1.25 还会盖到后面的普通话时用），缓存文件名带上语速
+    rates, rtag = ("-15%", "-10%", "+0%"), ""
+    if prefer and "@" in prefer:
+        prefer, r0 = prefer.split("@", 1)
+        rates, rtag = (r0,), "_r" + r0.replace("%", "").replace("+", "p").replace("-", "m")
     app = APP_AUDIO / f"{h}_word.mp3"
-    if app.exists() and prefer != "edge":
+    if app.exists() and prefer not in ("edge", "male"):
         return app, "app"
     d = proj / "assets/dub"
     d.mkdir(parents=True, exist_ok=True)
     # Premwadee 对个别文本在某个语速下固定不出音频（หน้าไม่อาย 在 -15% 必败、-10% 就出），先换语速再退男声
-    for voice, tag in (("th-TH-PremwadeeNeural", "edge-premwadee"), ("th-TH-NiwatNeural", "edge-niwat")):
-        out = d / f"{tag}_{h}.mp3"
+    voices = (("th-TH-NiwatNeural", "edge-niwat"),) if prefer == "male" else \
+        (("th-TH-PremwadeeNeural", "edge-premwadee"), ("th-TH-NiwatNeural", "edge-niwat"))
+    for voice, tag in voices:
+        out = d / f"{tag}_{h}{rtag}.mp3"
         if out.exists() and out.stat().st_size > 1000:
             return out, tag
-        for rate in ("-15%", "-10%", "+0%"):
+        for rate in rates:
             r = subprocess.run(["edge-tts", "--voice", voice, f"--rate={rate}", "--text", th, "--write-media", str(out)],
                                capture_output=True, text=True, timeout=60)
             if r.returncode == 0 and out.exists() and out.stat().st_size > 1000:

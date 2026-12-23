@@ -42,22 +42,26 @@ def card(p: Path, props_path: Path | None = None, mp4: Path | None = None, pub: 
     width = props.get("width", 1080)
     height = props.get("height", 1920)
     aspect = f"{width}/{height}" if width and height else "9/16"
-    timeline = props.get("scenes") or props.get("review_timeline") or []
+    timeline = props.get("scenes") or props.get("review_timeline") or [
+        {"start": i["start"], "label": f'{i["thai"]} · {i["chinese"]}'} for i in props.get("items", [])]   # ThaiLearningCards
     scenes = "".join(
         f'<li><button data-t="{s["start"]}">{s["start"]:.1f}s</button> {e(s["label"])}</li>' for s in timeline)
-    duration = props.get("totalSeconds", props.get("totalFrames", 0) / 30)
+    duration = props.get("totalSeconds", props.get("durationSeconds", props.get("totalFrames", 0) / 30))
     fallback_title = f"泰文字母歌逐词教学第 {props['episode']} 集 · {props['lettersLabel']}" if "lettersLabel" in props else p.name
     tags = " ".join(f'<span class="tag{" hot" if t == "#带货" else ""}">{e(t)}</span>'
                     for t in pub.get("publish_copy", "").split() if t.startswith("#"))
     copy = e(pub.get("publish_copy", "").split("\n\n#")[0]).replace("\n", "<br>")
-    acct = {1: "泰语千词", 2: "越南语千词"}.get(pub.get("series_id"), "")
+    acct = {1: "泰语千词", 2: "越南语千词", 3: "学泰语字母"}.get(pub.get("series_id"), "")
     cid = cid or p.name
+    lj = p / "artifacts/listen.json"   # 机器听着不确定、要人听一下的录音：[{label, file(相对项目)}]
+    listen = "".join(f'<div class="listen">请听：{e(x["label"])}<audio controls preload="none" src="../{e(p.name)}/{e(x["file"])}"></audio></div>'
+                     for x in (json.loads(lj.read_text()) if lj.exists() else []))
     return f'''<article class="ep" data-id="{e(cid)}">
   <video controls preload="metadata" style="aspect-ratio:{e(aspect)}" src="{e(rel)}"></video>
   <div class="info">
     <div class="top"><b>{e(pub.get("title", fallback_title))}</b><span class="dur">{duration:.1f}s</span></div>
     <div class="meta">{e(acct)} · {e(pub.get("sub_series", ""))} · <code>{e(pub.get("slug", ""))}</code> · {e(mp4.name)}</div>
-    <div class="tags">{tags}</div>
+    <div class="tags">{tags}</div>{listen}
     <details><summary>入库文案 / 场景</summary><p class="copy">{copy}</p><ol class="scenes">{scenes}</ol></details>
     <div class="verdict"><label><input type="radio" name="v-{e(cid)}" value="通过">通过</label>
       <label><input type="radio" name="v-{e(cid)}" value="打回">打回</label>
@@ -106,6 +110,7 @@ main{{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap
 .tag{{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:#8882;margin:0 3px 3px 0}} .tag.hot{{background:var(--acc);color:#fff}}
 details{{font-size:13px}} .copy{{margin:6px 0}} .scenes{{padding-left:18px;margin:4px 0}} .scenes button{{font-size:11px;border:0;border-radius:4px;padding:0 5px;cursor:pointer}}
 .verdict{{display:flex;flex-wrap:wrap;gap:8px;align-items:center}} .verdict textarea{{width:100%;min-height:34px;border-radius:6px;border:1px solid #8885;background:transparent;color:inherit}}
+.listen{{font-size:13px;color:var(--acc)}} .listen audio{{width:100%;height:32px}}
 .ep.pass{{outline:3px solid #2e9d5b}} .ep.fail{{outline:3px solid #d33}}
 </style></head><body>
 <header><h1>合并审片 · {e(name)}（{cards.count('<article')} 条）</h1><span class="stat" id="stat"></span>

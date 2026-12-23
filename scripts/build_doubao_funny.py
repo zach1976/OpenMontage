@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""趣味泰语 Ep18–Ep24（豆包单人口播 4–5×10s）一个脚本出五集。照 build_doubao_ep23.py 的流程：
+"""趣味泰语 Ep18–Ep27（豆包单人口播 4–5×10s）一个脚本出五集。照 build_doubao_ep23.py 的流程：
 去水印 → htdemucs 降噪 → 末帧定格接品牌片尾 → Remotion 渲染 → QA 帧 → 审片页。
 
     python3 scripts/build_doubao_funny.py <project_id> [v1] [--visual-only] [--no-mascot]
@@ -25,7 +25,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 OUTRO_MP3 = REPO / "projects/_shared/brand_outro/thai1000_brand_outro.mp3"
 ICON = REPO / "projects/thai-1000-hfx-01-ao/composition/public/app/app_icon.png"
-BGM = REPO / "remotion-composer/public/series/thai-1000-catchphrase-series-01-11/ep01/background.mp3"
+BGM = REPO / "projects/_shared/bgm/catchphrase_ep01.mp3"  # 12-23 原 public/series 已被磁盘清理搬走
 DISCARD = REPO / "projects/_scratch_discard"
 FPS = 30
 DELOGO = "delogo=x=20:y=25:w=235:h=72,delogo=x=495:y=1195:w=205:h=55"
@@ -141,6 +141,89 @@ EPS: dict[str, dict] = {
                 (5, 1.60, 2.54, "หน้าไม่อาย"), (5, 2.80, 4.08, "หน้าไม่อาย", [(2.80, 3.30), (3.66, 4.08)])]),
         "notes": "曼谷公寓沙发女生；消音条卡（黑条滑开露出泰语）+ 顶部 8 张黄牌，讲完一句亮一张",
     },
+    # ── 2026-12-19：Ep25–27。三集都是旧提示词（给了演员中文谐音）拍的，演员的泰语不可靠 → 不重拍，
+    #    演员念的每一段泰语都换声音（Ep27 clip3/4 是原文提示词拍的，但 verify_pronunciation 判 FAIL，一并换）。
+    #    起止 = htdemucs 人声轨 10ms 能量包络 + whisper 分段解码（zh/th）逐段核过，尾音拖到 -40dB 以下。
+    "thai-1000-25-massage": {
+        "comp": "DoubaoMassage", "n": 4, "card_top": 1170, "slug": "thai_1000_25_massage",
+        "title": "泰国按摩店进门这样点",
+        "hook": ("泰国按摩店", "进门这样点"), "brand": "泰语千词 · 按摩店里会点单",
+        "hook_vo": "在泰国按摩店，进门怎么点才不出错？",
+        "outro_vo": "学会这四个词，在泰国按摩不用再比划！泰语千词，在泰国生活够用了。",
+        "cards": [
+            {"id": 1, "thai": "นวดแผนไทย", "xie": "怒盼泰", "chinese": "泰式按摩"},
+            {"id": 2, "thai": "นวดน้ำมัน", "xie": "怒喃曼", "chinese": "精油按摩"},
+            {"id": 3, "thai": "นวดเท้า", "xie": "怒套", "chinese": "足底按摩"},
+            {"id": 4, "thai": "ผ่อนคลาย", "xie": "盆开", "chinese": "放松"},
+        ],
+        "tag": "泰国按摩",
+        # 豆包在第 1 段（4.95–6.25s，乱码泰文 หวุ้นบันไม่）和第 4 段（2.08–3.30s，「盆klai」）烧了字幕，只在那几帧去掉
+        "extra_delogo": {1: "delogo=x=90:y=895:w=550:h=170:enable='between(t,4.95,6.25)'",
+                         4: "delogo=x=265:y=915:w=190:h=90:enable='between(t,2.08,3.30)'"},
+        # 第 3 段她把「怒 套」念了两遍，两遍都换；逐音节对口型
+        "dub": _dub([(1, 5.00, 5.96, "นวดแผนไทย"), (2, 1.08, 2.04, "นวดน้ำมัน"),
+                (3, 1.14, 1.94, "นวดเท้า", [(1.14, 1.40), (1.54, 1.94)]), (3, 3.20, 4.38, "นวดเท้า", [(3.20, 3.64), (3.92, 4.38)]),
+                (4, 2.16, 2.94, "ผ่อนคลาย")]),
+        "notes": "曼谷泰式按摩店女按摩师；竹帘卷下的柚木服务单 + 顶部按摩床小人（全身/手臂抹油/脚底/放松波纹逐个亮）",
+    },
+    "thai-1000-26-fruit": {
+        "comp": "DoubaoFruit", "n": 4, "card_top": 1190, "slug": "thai_1000_26_fruit", "actor": "male",
+        # 第 3、4 段他左手举着芒果（画面左侧胸前）→ 吉祥物站右边
+        "mascot_side": {3: "R", 4: "R"},
+        "title": "泰国水果摊这四个词最好用",
+        "hook": ("泰国水果摊", "四个词够用"), "brand": "泰语千词 · 水果摊上会挑",
+        "hook_vo": "在泰国水果摊，这四个词一定用得上。",
+        "outro_vo": "这四个词记住了，在泰国买水果不用比划！泰语千词，在泰国生活够用了。",
+        "cards": [
+            {"id": 1, "thai": "ทุเรียน", "xie": "图连", "chinese": "榴莲"},
+            {"id": 2, "thai": "มังคุด", "xie": "芒库", "chinese": "山竹"},
+            {"id": 3, "thai": "มะม่วงสุก", "xie": "妈蒙速", "chinese": "熟芒果"},
+            {"id": 4, "thai": "หวานมาก", "xie": "完马", "chinese": "好甜"},
+        ],
+        "tag": "泰国水果",
+        # 第 4 段 หวานมาก 只有 0.44s、紧接着就是「好甜」→ Niwat 用 +10% 语速合成，atempo 1.25 封顶后不压到普通话
+        "dub": _dub([(1, 5.36, 5.90, "ทุเรียน"), (2, 1.26, 1.80, "มังคุด"), (3, 3.54, 4.32, "มะม่วงสุก"),
+                (4, 3.22, 3.66, "หวานมาก", "male@+10%")]),
+        "notes": "曼谷街边水果摊男摊主；夹在绳上晃动的牛皮纸价签 + 右上角吊秤（榴莲最沉、山竹最轻，好甜时换成甜度表打到底）",
+    },
+    "thai-1000-27-money": {
+        "comp": "DoubaoMoney", "n": 4, "card_top": 1160, "slug": "thai_1000_27_money", "actor": "male",
+        # 他一直用左手比划（指窗口、按键、举钞票、举小票），都在画面左侧 → 吉祥物全程站右边
+        "mascot_side": {1: "R", 2: "R", 3: "R", 4: "R"},
+        # 种子标题「这四个词都带个能」不对：ใบเสร็จ 里没有 เงิน → 改成只说换钱、取钱（两个确实带 เงิน）
+        "title": "泰语的钱念能换钱取钱都用它",
+        "hook": ("泰语里的钱", "就念「能」"), "brand": "泰语千词 · 换钱取钱不慌",
+        "hook_vo": "在泰国花钱，这几个词里都有一个「能」的音！",
+        "outro_vo": "这四个词学会了，在泰国花钱心里有数！泰语千词，在泰国生活够用了。",
+        "cards": [
+            {"id": 1, "thai": "แลกเงิน", "xie": "勒能", "chinese": "换钱"},
+            {"id": 2, "thai": "ถอนเงิน", "xie": "通能", "chinese": "取钱"},
+            {"id": 3, "thai": "เงินสด", "xie": "能索", "chinese": "现金"},
+            {"id": 4, "thai": "ใบเสร็จ", "xie": "拜色", "chinese": "收据"},
+        ],
+        "tag": "泰国换钱",
+        # 第 2 段他念成「通 能 能」（多一个能，嘴型在动）→ ถอนเงิน 逐音节 + 再补一个 เงิน；第 3 段 เงินสด 念了两遍
+        "dub": _dub([(1, 5.06, 5.70, "แลกเงิน"), (2, 1.22, 2.22, "ถอนเงิน", [(1.22, 1.68), (1.80, 2.22)]), (2, 2.32, 2.72, "เงิน"),
+                (3, 2.10, 2.70, "เงินสด"), (3, 3.98, 4.60, "เงินสด"), (4, 1.54, 2.28, "ใบเสร็จ")]),
+        "notes": "曼谷商场货币兑换窗口男生；打印口吐出的热敏小票（词里的 เงิน 用泰铢绿框出）+ 顶部 LED 汇率屏「เงิน = 钱」四格逐个亮",
+    },
+    "thai-1000-28-mood": {
+        "comp": "DoubaoMood", "n": 4, "card_top": 1180, "slug": "thai_1000_28_mood",
+        "title": "泰国人说心情这四个词最常用",
+        "hook": ("泰国人的心情", "就这四个词"), "brand": "泰语千词 · 心情说得出口",
+        "hook_vo": "泰国人说心情，这四个词最常用！",
+        "outro_vo": "这四个心情词学会了吗？和泰国朋友聊天用得上！泰语千词，在泰国生活够用了。",
+        "cards": [
+            {"id": 1, "thai": "เบื่อ", "xie": "补阿", "chinese": "好无聊"},
+            {"id": 2, "thai": "เหงา", "xie": "熬", "chinese": "寂寞"},
+            {"id": 3, "thai": "เครียด", "xie": "克利亚", "chinese": "压力好大"},
+            {"id": 4, "thai": "คิดถึง", "xie": "吉疼", "chinese": "想念"},
+        ],
+        "tag": "泰语聊天",
+        "dub": _dub([(1, 5.04, 5.73, "เบื่อ"), (2, 4.25, 4.78, "เหงา"), (3, 5.44, 5.91, "เครียด"),
+                (4, 1.29, 2.10, "คิดถึง", [(1.29, 1.53), (1.66, 2.10)])]),
+        "notes": "雨天曼谷咖啡馆女生；起雾的窗玻璃上用手指写出泰语词、笔画往下淌水 + 顶部一杯拿铁，拉花表情随四种心情变",
+    },
 }
 
 
@@ -157,7 +240,10 @@ def dub_vocals(proj: Path, ep: dict, durs: list[float], vocals: Path, dub_words)
         starts.append(starts[-1] + d)
     out = proj / "assets/dub/vocals_dub.wav"
     out.parent.mkdir(parents=True, exist_ok=True)
-    rep = dub_words.apply(proj, ep["dub"], starts, vocals, out)
+    dubs = ep["dub"]
+    if ep.get("actor") == "male":     # 男演员：不用女声 app 录音 / Premwadee，直接 Niwat 男声（行里写了 src 的照行里的）
+        dubs = [{**d, "src": d.get("src") or "male"} for d in dubs]
+    rep = dub_words.apply(proj, dubs, starts, vocals, out)
     for r in rep:
         print(f"  dub #{r['k']} clip{r['clip']} {r['th']} ← {r['source']}  tempo {r['tempo']}"
               f"（想要 {r['tempo_wanted']}）  超出 {r['overrun']}s  残留 {r['residual_db']}dB", flush=True)
@@ -347,7 +433,8 @@ def main() -> int:
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     tags = TAGS_BASE + [ep["tag"]]
     words = "、".join(f"{c['thai']} {c['chinese']}" for c in ep["cards"])
-    lead = {"thai-1000-24-insult": "听懂就好，可千万别乱用："}.get(pid, "")
+    lead = {"thai-1000-24-insult": "听懂就好，可千万别乱用：",
+            "thai-1000-27-money": "เงิน（能）就是钱："}.get(pid, "")
     body = f"{ep['title']}\n{lead}{words}。记得收藏（本视频由AI生成）。\n" + " ".join(f"#{t}" for t in tags)
     (proj / "artifacts/publish.json").write_text(json.dumps({
         "series_id": 1, "series_name": "泰语千词", "sub_series": "趣味泰语", "slug": ep["slug"],

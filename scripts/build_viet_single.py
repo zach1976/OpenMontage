@@ -24,12 +24,12 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 ICON = REPO / "projects/_shared/viet_live/app_icon.png"
-BGM = REPO / "remotion-composer/public/series/thai-1000-catchphrase-series-01-11/ep01/background.mp3"
+BGM = REPO / "projects/_shared/bgm/catchphrase_ep01.mp3"  # 12-23 原 public/series 已被磁盘清理搬走
 FPS = 30
 DISCARD = REPO / "projects/_scratch_discard"
 # 卡片上沿 y（吉祥物脚踩的位置）。V04/V05 的卡是 top 定位；V06–V15 的卡是 bottom:545 定位、高度随内容，
 # 约 330–380px，取 1000（略高于实际上沿 → 她最多悬在卡片上方一点，不会压到卡片字）。
-CARD_TOP = {"v04": 1185, "v05": 1188}
+CARD_TOP = {"v04": 1185, "v05": 1188, "v06": 1065}
 CARD_TOP_DEFAULT = 1000
 DELOGO_DOUBAO = "delogo=x=20:y=25:w=235:h=72,delogo=x=495:y=1195:w=205:h=55"
 
@@ -198,11 +198,13 @@ def main() -> int:
         for idx, c in enumerate(plan["cards"], 1):
             cd = durs_map[f"c{idx}"]
             st, en = round(t_cur, 3), round(t_cur + cd, 3)
+            # script_plan 里可写 flow_span=[越南语开口, 越南语收口, 中文开口]（段内秒，人声轨实测）；没写用旧的固定值
+            v0, v1, z0 = c.get("flow_span", [0.8, 2.4, 2.4])
             cards.append({
                 **c, "start": st, "end": en, "dur": round(cd, 3),
-                "vi1": [round(st + 0.8, 3), round(st + 2.4, 3)],
-                "zh1": [round(st + 2.4, 3), round(en - 0.12, 3)],
-                "vi2": [round(st + 0.8, 3), round(st + 2.4, 3)],
+                "vi1": [round(st + v0, 3), round(st + v1, 3)],
+                "zh1": [round(st + z0, 3), round(en - 0.12, 3)],
+                "vi2": [round(st + v0, 3), round(st + v1, 3)],
             })
             t_cur += cd
         outro_start = round(t_cur, 3)

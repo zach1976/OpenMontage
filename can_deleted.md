@@ -127,3 +127,11 @@
 | `projects/_review/hfx_check_dummy_none.html` | `after:2026-12-19` | 2026-12-18 误生成的空审片页（0 条），无用 |
 | `projects/viet-signboard-real-202612/renders/_v1_no_mascot/` | `manual` | 越南招牌识字 3 集无吉祥物旧版（2026-12-18 加吉祥物重渲前挪开，约 56 MB）；新版确认入库后可删 |
 | `projects/_scratch_discard/pron_prompt_backup_1218/` | `after:2027-01-18` | 2026-12-18 改「不给谐音」提示词前的 doubao_clips.json / 两个批量脚本 / setup_stories_1218.py 备份（几十 KB） |
+| `projects/viet-nickname-1219-01-casual/_old_assets/` | `after:2026-12-27` | 12-19 小名那集被打回前的横条照片/拼图封面和 v1、中间版渲染，v2 定稿后可删 |
+| `projects/thai-book-jichu-18-phone/renders/_old/` | `after:2026-12-26` | 2026-12-19 机器过载渲染中断留下的半截 mp4 |
+| `projects/thai-language-history/assets/sample/parts/` | `manual` | 《泰语是怎么来的？》分段渲染中间件（约 240 MB），`render.sh` 可重新生成；成片定稿后可删 |
+| `projects/viet-language-origin/assets/sample/parts/` | `manual` | 《越南语是怎么来的？》分段渲染中间件，`render.sh` 可重新生成；成片定稿后可删 |
+| `projects/viet-north-south/assets/sample/parts/` | `manual` | 南北差异片分段渲染中间件，成片审过后可删 |
+| `projects/thai-regional-dialects/assets/source/` | `manual` | 泰语各地差异片的 CC BY 原始录音与人声分离中间件（约 260 MB），成片审过后可删 |
+| `projects/viet-1000-06-hotel-checkin/renders/viet_1000_06_hotel_checkin_v1.mp4` | `after:2026-12-30` | V06 旧版（下半幅太暗），已由 v2 取代 |
+| `projects/viet-1000-06-hotel-checkin/renders/viet_1000_06_hotel_checkin_v2.mp4` | `after:2026-12-30` | V06 旧版（标题卡遮下巴），已由 v3 取代 |

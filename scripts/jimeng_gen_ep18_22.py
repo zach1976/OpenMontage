@@ -55,6 +55,7 @@ def gen_imgs(cdp) -> list[str]:
 
 
 def fill_prompt(cdp, text: str) -> bool:
+    import sys as _s; _s.path.insert(0, "/Users/zhenyusong/projects/OpenMontage/scripts"); import pron_prompt as _pp; _pp.guard(text, 'scripts/jimeng_gen_ep18_22.py')  # 12-19 谐音硬拦截
     r = cdp.ev("""(() => { const e=[...document.querySelectorAll('.tiptap.ProseMirror')].filter(x=>x.offsetParent).pop();
       if(!e) return null; const b=e.getBoundingClientRect(); return {x:b.left+30,y:b.top+18}; })()""")
     if not r:
