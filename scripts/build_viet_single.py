@@ -29,7 +29,7 @@ FPS = 30
 DISCARD = REPO / "projects/_scratch_discard"
 # 卡片上沿 y（吉祥物脚踩的位置）。V04/V05 的卡是 top 定位；V06–V15 的卡是 bottom:545 定位、高度随内容，
 # 约 330–380px，取 1000（略高于实际上沿 → 她最多悬在卡片上方一点，不会压到卡片字）。
-CARD_TOP = {"v04": 1185, "v05": 1188, "v06": 1065}
+CARD_TOP = {"v04": 1185, "v05": 1188, "v06": 1065, "v07": 1045}
 CARD_TOP_DEFAULT = 1000
 DELOGO_DOUBAO = "delogo=x=20:y=25:w=235:h=72,delogo=x=495:y=1195:w=205:h=55"
 

@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from write_data import ORDER
 PJ = Path(__file__).resolve().parents[2]/'projects'
 def one(c):
-    P = PJ/f"thai-letter-write-{ORDER.index(c)+1:02d}-{c.replace('_','-')}"; pr = json.loads((P/'composition/props.json').read_text()); bad = []
+    P = PJ/c if c.startswith('thai-') else next(PJ.glob('thai-letter-pair-*-'+c.replace('_',''))) if '-' in c else PJ/f"thai-letter-write-{ORDER.index(c)+1:02d}-{c.replace('_','-')}"; pr = json.loads((P/'composition/props.json').read_text()); bad = []
     v = max(P.glob('renders/*_v*.mp4'), key=lambda f: f.stat().st_mtime, default=None)
     if not v: return c, ['没有成片'], ''
     st = json.loads(sp.run(['ffprobe','-v','error','-show_streams','-of','json',v],capture_output=True).stdout)['streams']; vs = next(s for s in st if s['codec_type']=='video')

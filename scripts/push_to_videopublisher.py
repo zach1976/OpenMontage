@@ -61,7 +61,7 @@ SUBDIR = {"泰国小名": "series_nickname", "泰国人的英文名": "series_ni
           "原创歌曲": "series_song"}
 # 少数子系列在两个号下的目录名不一样 —— 越南语那边高频词的老目录叫 series_high_freq
 # （没有 _word 后缀），跟着老目录走，别新开一个平行目录。
-SUBDIR_BY_SERIES = {(2, "高频词"): "series_high_freq", (3, "每天写会一个泰语字母"): "series_write_letter"}
+SUBDIR_BY_SERIES = {(2, "高频词"): "series_high_freq", (3, "每天写会一个泰语字母"): "series_write_letter", (3, "每天分清两个泰语字母"): "series_letter_pair", (3, "每天用字母拼一个音"): "series_letter_blend"}
 
 
 def load_env() -> dict:

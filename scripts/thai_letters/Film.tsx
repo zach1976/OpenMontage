@@ -120,3 +120,5 @@ const Outro: React.FC<{ s: number }> = ({ s }) => { const { t, pal, outro } = us
 export const Film: React.FC<any> = (props) => { const t = useCurrentFrame() / 30; if (!props.scenes) return null; const sc = props.scenes.find((s: any) => t >= s.s && t < s.e) || props.scenes[props.scenes.length - 1];
   const B: any = { hook: <Hook />, name: <Name />, write: <Write />, wrong: <Wrong />, app: <App s={sc.s} />, recall: <Recall />, outro: <Outro s={sc.s} /> };
   return <Ctx.Provider value={{ ...props, t }}><Paper />{sc.id !== "outro" && <Brand />}{B[sc.id]}</Ctx.Provider>; };
+
+export { Ctx, useP, Z, TH, cl, ez, eio, pop, fit, fitK, scaleOf, tall, cum, upto, Svg, Ink, Pencil, Txt }; // 「分清两个」系列复用

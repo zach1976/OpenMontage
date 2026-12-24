@@ -135,3 +135,6 @@
 | `projects/thai-regional-dialects/assets/source/` | `manual` | 泰语各地差异片的 CC BY 原始录音与人声分离中间件（约 260 MB），成片审过后可删 |
 | `projects/viet-1000-06-hotel-checkin/renders/viet_1000_06_hotel_checkin_v1.mp4` | `after:2026-12-30` | V06 旧版（下半幅太暗），已由 v2 取代 |
 | `projects/viet-1000-06-hotel-checkin/renders/viet_1000_06_hotel_checkin_v2.mp4` | `after:2026-12-30` | V06 旧版（标题卡遮下巴），已由 v3 取代 |
+| `projects/viet-1000-07-feel-unwell/renders/viet_1000_07_feel_unwell_v1.mp4` | `after:2026-12-31` | V07 旧版（片尾吉祥物斗笠压字），已由 v2 取代 |
+| `scripts/thai_letter_blend/.cache/` | `manual` | 拼音系列 Remotion 打包缓存（约 835 MB），可重建，不再重渲时可删 |
+| `scripts/thai_letter_pairs/.cache/` | `manual` | 分清系列 Remotion 打包缓存（约 730 MB），可重建，不再重渲时可删 |
