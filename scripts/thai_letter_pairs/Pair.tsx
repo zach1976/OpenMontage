@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
-import { Ctx, useP, Z, TH, cl, ez, eio, pop, fitK, scaleOf, tall, cum, upto, Svg, Ink, Pencil, Txt } from "./Film";
+import { Rays, HeroTitle, HeroBrand, Ctx, useP, Z, TH, cl, ez, eio, pop, fitK, scaleOf, tall, cum, upto, Svg, Ink, Pencil, Txt } from "./Film";
+import { Girl, Seg, poses, say } from "./Girl";
 
 /** 「每天分清两个泰语字母」：左右两块颜色对着站，中间一道锯齿缝；差别处让一个字母直接变成另一个。 */
 type Pt = [number, number];
@@ -26,8 +27,14 @@ const Hook: React.FC<{ guess?: boolean }> = ({ guess }) => { const { t, L, poste
     <div style={{ position: "absolute", left: 60, top: ty - 123, width: 960, height: 246, borderRadius: 56, background: "#2B1D10" }} />
     {guess ? <Txt y={ty} s={150} c="#fff" z={pop(t, r.s - 0.05)}>谁是谁</Txt> : <><Txt y={ty - 59} s={Math.min(fs, 112)} c={L[0].bg}>{poster.t1}</Txt><Txt y={ty + 59} s={Math.min(fs, 112)} c={L[1].bg}>{poster.t2}</Txt></>}
     <Pic id={L[1].id} x={600} bottom={1690} h={270} r={2} /><Pic id={L[0].id} x={430} bottom={1660} h={300} r={-3} />
-    <Txt x={guess ? 780 : 800} y={1400} s={150} r={12 + 6 * Math.sin(t * 5)} c="#2B1D10">?</Txt>
+    <Txt x={165} y={1420} s={150} r={12 + 6 * Math.sin(t * 5)} c="#2B1D10">?</Txt>
     {guess && <Bar a={r.e} b={nx.s - 0.15} y={560} />}</>; };
+
+/** 封面：两个主角在下面对峙，字母牌在上面，标题横在中间 */
+const HookHero: React.FC = () => { const { t, L, poster, ars = [1, 1] } = useP(); const push = 26 * Math.max(0, Math.sin(t * 3)); return <><Split x={540} />
+  <Two y={560} w={450} h={410} gh={290} wob={1.7} />
+  {[0, 1].map((i) => { const h = Math.min(545, 500 * ars[i]); return <Img key={i} src={staticFile(`art/${L[i].id}.png`)} style={{ position: "absolute", height: h, left: i ? 800 - push : 280 + push, top: 1850 - h - Math.abs(Math.sin(t * 3 + i)) * 22, transform: `translateX(-50%) rotate(${(i ? -1 : 1) * (3 + 3 * Math.sin(t * 3))}deg)`, transformOrigin: "50% 100%", filter: "drop-shadow(0 0 5px #fff) drop-shadow(0 0 5px #fff) drop-shadow(0 18px 16px rgba(0,0,0,.25))" }} />; })}
+  <HeroTitle a={poster.t1} b={poster.t2} y={800} /><HeroBrand /></>; };
 
 const Meet: React.FC = () => { const { t, L, rows } = useP(); const R = rows.filter((r: any) => r.sc === "meet"), G = useGlyph();
   return <>{[0, 1].map((i) => { const x = i ? 795 : 285, a = R[i * 2], n = R[i * 2 + 1], on = i ? t >= a.s - 0.1 : t < R[2].s - 0.1, g = G(i, x, 680, 300, 300), z = 1 + 0.07 * (i ? eio(t, a.s - 0.1, a.s + 0.2) : 1 - eio(t, R[2].s - 0.2, R[2].s + 0.1)), sing = t > n.s && t < n.e ? 0.05 * Math.sin(t * 16) : 0;
@@ -44,7 +51,7 @@ const Diff: React.FC = () => { const { t, L, rows, part, focus, pal } = useP(); 
   const mh = Math.max(...L.map((l: any) => tall(l.path))), at = (v: number) => (focus[0][v] + (focus[1][v] - focus[0][v]) * m) * A.k, fx = 540 + at(0), fy = 900 + (mh * A.k) / 2 + at(1), i = m > 0.5 ? 1 : 0, u = (t * 1.2) % 1;
   return <><Tile x={540} y={900} w={800} h={860} c={L[i].main}><Ink ss={i ? A.ss : B.ss} w={A.w} c="#EFE6D6" /><Ink ss={ss} w={A.w} c={L[i].main} />
       <circle cx={fx} cy={fy} r={112 + 8 * Math.sin(t * 6)} fill="none" stroke={pal.ink} strokeWidth={12} strokeDasharray="34 20" strokeDashoffset={-t * 60} /><circle cx={fx} cy={fy} r={112 + 70 * u} fill="none" stroke={pal.ink} strokeWidth={6} opacity={0.5 * (1 - u)} /></Tile>
-    {t < R[1].s ? <Txt y={1450} s={104} c="#fff" bg={pal.ink} z={pop(t, R[0].s)}>看{part}</Txt> : <><Txt key={i} x={640} y={1450} s={[...(L[i].zh + L[i].tag)].length > 6 ? 82 : 96} c="#fff" bg={L[i].main} z={pop(t, R[i + 1].s + (i ? 0.45 : 0))}>{L[i].zh} {L[i].tag}</Txt><Pic id={L[i].id} x={165} bottom={1560} h={210} z={pop(t, R[i + 1].s + (i ? 0.45 : 0))} /></>}</>; };
+    {t < R[1].s ? <Txt y={1450} s={104} c="#fff" bg={pal.ink} z={pop(t, R[0].s)}>看{part}</Txt> : <><Txt key={i} x={555} y={1450} s={Math.min(90, 560 / [...(L[i].zh + L[i].tag)].length)} c="#fff" bg={L[i].main} z={pop(t, R[i + 1].s + (i ? 0.45 : 0))}>{L[i].zh} {L[i].tag}</Txt><Pic id={L[i].id} x={125} bottom={1560} h={200} z={pop(t, R[i + 1].s + (i ? 0.45 : 0))} /></>}</>; };
 
 const Write: React.FC = () => { const { t, L, rows, pal } = useP(); const R = rows.filter((r: any) => r.sc === "write"), G = useGlyph(), k = t < R[1].s - 0.1 ? 0 : 1, a = [R[0].s + 0.5, R[1].s], b = [R[0].e + 0.25, R[1].e + 0.45];
   const P = [0, 1].map((i) => eio(t, a[i], b[i])), g = [G(0, 285, 830, 400, 340), G(1, 795, 830, 400, 340)], tip = upto(g[k].ss, Math.max(0.001, P[k])).tip;
@@ -54,24 +61,37 @@ const Write: React.FC = () => { const { t, L, rows, pal } = useP(); const R = ro
 
 const Quiz: React.FC = () => { const { t, L, rows, quiz = [1, 0] } = useP(); const R = rows.filter((r: any) => r.sc === "quiz"), k = t < R[2].s - 0.15 ? 0 : 1, i = quiz[k], q = R[k * 2], n = R[k * 2 + 1], ans = t > n.s - 0.1, G = useGlyph(), g = G(i, 540, 760, 420, 400);
   return <><Tile key={k} x={540} y={760} w={600} h={620} c={ans ? L[i].main : "#2B1D10"} z={pop(t, q.s - 0.1)} r={ans ? 0 : 3 * Math.sin(t * 6)}><Ink ss={g.ss} w={g.w} c={ans ? L[i].main : "#2B1D10"} /></Tile>
-    {[0, 1].map((j) => <React.Fragment key={j}><Pic id={L[j].id} x={j ? 795 : 285} bottom={1510} h={330} z={ans ? (j === i ? 1.12 : 0.7) : 0.95} /><Txt x={j ? 795 : 285} y={1585} s={84} c="#fff" bg={ans && j !== i ? "#A89B86" : L[j].main} pad="0px 40px">{L[j].zh}</Txt></React.Fragment>)}
+    {[0, 1].map((j) => <React.Fragment key={j}><Pic id={L[j].id} x={j ? 850 : 230} bottom={1510} h={300} z={ans ? (j === i ? 1.12 : 0.7) : 0.95} /><Txt x={j ? 850 : 230} y={1585} s={Math.min(84, 300 / [...L[j].zh].length)} c="#fff" bg={ans && j !== i ? "#A89B86" : L[j].main} pad="0px 40px">{L[j].zh}</Txt></React.Fragment>)}
     <Bar a={q.e} b={n.s - 0.1} y={1110} /></>; };
 
 const Word: React.FC = () => { const { t, L, rows, word } = useP(); const R = rows.filter((r: any) => r.sc === "word"), i = word.of, ans = t > R[1].s - 0.05, k = word.th.indexOf(word.head), say = t > R[2].s && t < R[2].e ? 0.06 * Math.sin(t * 16) : 0;
   return <><Tile x={540} y={760} w={760} h={560} c={ans ? L[i].main : "#2B1D10"} z={pop(t, R[0].s - 0.1)} /><Txt y={/[\u0E31\u0E34-\u0E37][\u0E48-\u0E4B]/.test(word.th) ? 790 : 735} s={Math.min(/[\u0E31\u0E34-\u0E37][\u0E48-\u0E4B]/.test(word.th) ? 260 : 320, 1050 / [...word.th.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, "")].length)} f={TH} z={pop(t, R[0].s) + say} r={ans ? 0 : 2 * Math.sin(t * 5)}>{word.th.slice(0, k)}<span style={{ color: ans ? L[i].main : undefined }}>{word.head}</span>{word.th.slice(k + word.head.length)}</Txt>
-    {ans ? <><Pic id={L[i].id} x={300} bottom={1470} h={350} z={pop(t, R[1].s - 0.05)} /><Txt x={700} y={1280} s={110} c="#fff" bg={L[i].main} z={pop(t, R[1].s)}>{L[i].zh}</Txt></> : [0, 1].map((j) => <Pic key={j} id={L[j].id} x={j ? 795 : 285} bottom={1510} h={310} />)}
-    {t > R[3].s - 0.05 && <Txt x={700} y={1440} s={90} z={pop(t, R[3].s - 0.05)}>{word.zh}</Txt>}<Bar a={R[0].e} b={R[1].s - 0.1} y={1110} /></>; };
+    {ans ? <><Pic id={L[i].id} x={205} bottom={1500} h={310} z={pop(t, R[1].s - 0.05)} /><Txt x={590} y={1280} s={Math.min(110, 340 / [...L[i].zh].length)} c="#fff" bg={L[i].main} z={pop(t, R[1].s)}>{L[i].zh}</Txt></> : [0, 1].map((j) => <Pic key={j} id={L[j].id} x={j ? 850 : 230} bottom={1510} h={300} />)}
+    {t > R[3].s - 0.05 && <Txt x={590} y={1440} s={Math.min(90, 430 / [...word.zh].length)} z={pop(t, R[3].s - 0.05)}>{word.zh}</Txt>}<Bar a={R[0].e} b={R[1].s - 0.1} y={1110} /></>; };
 
 const App: React.FC<{ s: number }> = ({ s }) => { const { t, rec, id, L, variant = 0 } = useP(); const W = 580, H = (W * 1920) / 886, i = pop(t, s);
   return <><Txt y={410} s={92} z={pop(t, s + 0.1)}>{["选错了再考一次", "分不清就多练", "选错的再考一遍"][variant]}</Txt><div style={{ position: "absolute", left: (1080 - W) / 2 - 18, top: 500 + (1 - i) * 500, width: W + 36, height: H + 36, overflow: "hidden", borderRadius: 84, background: "#1B1D22", boxShadow: "0 24px 0 rgba(43,29,16,.15)" }}><div style={{ position: "absolute", left: 18, top: 18, width: W, height: H, borderRadius: 66, overflow: "hidden", background: "#fff" }}><Sequence from={Math.round(s * 30)} layout="none"><OffthreadVideo src={staticFile(`quiz/${id}.mp4`)} playbackRate={rec.rate} muted style={{ width: W, height: H }} /></Sequence></div></div>
-    <Pic id={L[0].id} x={125} bottom={1640} h={210} z={pop(t, s + 0.4)} /><Pic id={L[1].id} x={950} bottom={1640} h={210} z={pop(t, s + 0.6)} /></>; };
+    <Pic id={L[0].id} x={122} bottom={1390} h={195} z={pop(t, s + 0.4)} /><Pic id={L[1].id} x={122} bottom={1680} h={195} z={pop(t, s + 0.6)} /></>; };
 
 const Outro: React.FC<{ s: number }> = ({ s }) => { const { t, L, outro } = useP(); return <><Tile x={540} y={790} w={880} h={820} c="#2B1D10" z={0.7 + 0.3 * pop(t, s)} />
   <Img src={staticFile("app_icon.png")} style={{ position: "absolute", left: 425, top: 440, width: 230, height: 230, borderRadius: 54, transform: `scale(${pop(t, s) * (1 + 0.02 * Math.sin(t * 3))})` }} />
   <Txt y={760} s={66} w={700} z={pop(t, s + 0.15)}>{outro.line}</Txt><Txt y={900} s={142} c={L[0].main} z={pop(t, s + 0.35)}>{outro.brand}</Txt><Txt y={1040} s={66} w={700} z={pop(t, s + 0.55)}>{outro.tail}</Txt>
-  <Pic id={L[0].id} x={330} bottom={1610} h={330} z={pop(t, s + 0.3)} /><Pic id={L[1].id} x={750} bottom={1610} h={330} z={pop(t, s + 0.45)} /></>; };
+  <Pic id={L[0].id} x={205} bottom={1690} h={290} z={pop(t, s + 0.3)} /><Pic id={L[1].id} x={875} bottom={1690} h={290} z={pop(t, s + 0.45)} /></>; };
+
+/** 桌沿：左右两色的台边，女孩站在后面；「揭晓」那段两列排满，她不出来 */
+const EDGE = 1690;
+const Ledge: React.FC<{ x: number }> = ({ x }) => { const { L } = useP(), c = Math.max(0, Math.min(1080, x)); return <Svg><rect x={0} y={EDGE} width={c} height={240} fill={L[0].stripe} /><rect x={0} y={EDGE} width={c} height={30} fill={L[0].main} /><rect x={c} y={EDGE} width={1080 - c} height={240} fill={L[1].stripe} /><rect x={c} y={EDGE} width={1080 - c} height={30} fill={L[1].main} /></Svg>; };
+const cast = ({ scenes, rows }: any): Seg[] => { const S = Object.fromEntries(scenes.map((s: any) => [s.id, s])), R = (k: string) => rows.filter((r: any) => r.sc === k), W = R("write"), Q = R("quiz"), D = R("word"), g = R("guess")[0], mid = { x: 540, v: 430 };
+  return [...poses(0, S.guess.e, { x: 905, v: 410 }, "wave", [[1.6, "point"], [g.e, "listen"]]),
+    ...poses(S.diff.s, S.diff.e, { x: 955, v: 340 }, "point"),
+    ...poses(S.write.s, W[1].s - 0.1, { x: 795, v: 400 }, "point"), ...poses(W[1].s - 0.1, S.write.e, { x: 285, v: 400, flip: true }, "point"),
+    ...poses(S.quiz.s, S.quiz.e, mid, "point", [[Q[0].e, "listen"], [Q[1].s - 0.05, "speak"], [Q[1].e + 0.1, "thumbs"], [Q[2].s, "point"], [Q[2].e, "listen"], [Q[3].s - 0.05, "speak"], [Q[3].e + 0.1, "thumbs"]]),
+    ...poses(S.word.s, D[1].s - 0.05, mid, "point", [[D[0].e, "listen"]]), ...poses(D[1].s - 0.05, S.word.e, { x: 925, v: 430 }, "thumbs", [[D[2].s - 0.05, "speak"], [D[2].e + 0.1, "point"]]),
+    ...poses(S.app.s, S.app.e, { x: 960, v: 420 }, "point", [[S.app.e - 1.3, "thumbs"]]),
+    ...poses(S.outro.s, S.outro.e + 9, mid, "point", [[S.outro.s + 1.6, "wai"]])]; };
 
 export const Pair: React.FC<any> = (props) => { const t = useCurrentFrame() / 30; if (!props.scenes) return null; const sc = props.scenes.find((s: any) => t >= s.s && t < s.e) || props.scenes[props.scenes.length - 1];
   const D = props.rows.filter((r: any) => r.sc === "diff"), x = sc.id === "diff" ? 1140 - 1200 * morphAt(t, D) : 540;
   const B: any = { hook: <Hook />, guess: <Hook guess />, meet: <Meet />, diff: <Diff />, write: <Write />, quiz: <Quiz />, word: <Word />, app: <App s={sc.s} />, outro: <Outro s={sc.s} /> };
-  return <Ctx.Provider value={{ ...props, t }}><Split x={x} />{sc.id !== "outro" && <Brand />}{B[sc.id]}</Ctx.Provider>; };
+  if (props.hero && sc.id === "hook") return <Ctx.Provider value={{ ...props, t }}><HookHero /></Ctx.Provider>;
+  return <Ctx.Provider value={{ ...props, t }}><Split x={x} /><Girl t={t} segs={cast(props)} edge={EDGE} /><Ledge x={x} />{sc.id !== "outro" && <Brand />}{B[sc.id]}</Ctx.Provider>; };

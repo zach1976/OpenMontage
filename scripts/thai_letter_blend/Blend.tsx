@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
-import { Ctx, useP, Z, TH, cl, ez, eio, pop, fit, scaleOf, Svg, Ink, Txt } from "./Film";
+import { Rays, HeroTitle, HeroBrand, Ctx, useP, Z, TH, cl, ez, eio, pop, fit, scaleOf, Svg, Ink, Txt } from "./Film";
+import { Girl, Seg, poses } from "./Girl";
 
 /** 「每天用字母拼一个音」：积木桌。辅音一块、元音一块，元音块的形状和落点就是它在字里的位置。 */
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -15,7 +16,7 @@ const Eyes: React.FC<{ t: number }> = ({ t }) => { const b = (t + 1.3) % 2.6 < 0
 const Table: React.FC<{ t: number }> = () => { const s = { stroke: LN, strokeWidth: 7, strokeLinejoin: "round" as const }; return <g transform="scale(.8)"><path d="M-150-150L-176 0H-146L-116-150ZM150-150L176 0H146L116-150Z" fill="#B87333" {...s} /><rect x={-210} y={-190} width={420} height={46} rx={16} fill="#E39A4F" {...s} /><path d="M-186-176H120" stroke="#FFD9A3" strokeWidth={8} strokeLinecap="round" /><path d="M-44-190C-50-236-34-262 0-262C34-262 50-236 44-190Z" fill="#7CC7BE" {...s} /><path d="M0-262Q-10-320 -46-322Q-40-276 0-262Q8-330 50-336Q46-280 0-262" fill="#5DB075" {...s} /></g>; };
 const Lamp: React.FC<{ t: number }> = ({ t }) => <g><path d="M-110-90L-190 0H190L110-90Z" fill="#FFE27A" opacity={0.45 + 0.25 * Math.sin(t * 4)} /><path d="M0-290V-230" stroke={LN} strokeWidth={9} /><path d="M-56-230H56L130-96H-130Z" fill="#EC5F8C" stroke={LN} strokeWidth={7} strokeLinejoin="round" /><path d="M-40-210L-96-112" stroke="#FFC0D3" strokeWidth={10} strokeLinecap="round" /><path d="M-34-94C-34-58 34-58 34-94Z" fill="#FFF3B0" stroke={LN} strokeWidth={6} /></g>;
 const DRAWN: any = { crab: Crab, eyes: Eyes, table: Table, lamp: Lamp };
-const Pic: React.FC<{ p: string; x: number; bottom: number; h: number; z?: number }> = ({ p, x, bottom, h, z = 1 }) => { const { t } = useP(); const [k, n] = p.split(":"), b = Math.abs(Math.sin(t * 3.4)); if (z <= 0) return null; const G = DRAWN[n];
+export const Pic: React.FC<{ p: string; x: number; bottom: number; h: number; z?: number }> = ({ p, x, bottom, h, z = 1 }) => { const { t } = useP(); const [k, n] = p.split(":"), b = Math.abs(Math.sin(t * 3.4)); if (z <= 0) return null; const G = DRAWN[n];
   return k !== "draw" ? <Img src={staticFile(k === "art" ? `art/${n}.png` : `icons/${n}.svg`)} style={{ position: "absolute", height: h, width: h * 1.3, objectFit: "contain", objectPosition: "50% 100%", left: x, top: bottom - h - b * h * 0.05, transform: `translateX(-50%) scale(${z}) rotate(${3 * Math.sin(t * 3.4)}deg)`, transformOrigin: "50% 100%", filter: "drop-shadow(0 12px 0 rgba(60,30,10,.12))" }} />
     : <Svg><ellipse cx={x} cy={bottom} rx={h * 0.5 * z} ry={h * 0.06 * z} fill="rgba(60,30,10,.14)" /><g transform={`translate(${x} ${bottom - b * 8}) scale(${(h / 270) * z})`}><G t={t} /></g></Svg>; };
 
@@ -42,7 +43,10 @@ const Hook: React.FC = () => { const { t, poster, pic, pal, cons, parts, final, 
   if (wide) return <><Group cx={540} cy={890 - (mw * box[3]) / box[2] / 2} gap={gap * 0.6} mw={mw} /><Txt x={540} y={1000} s={Math.min(140, 860 / n)}>{poster.t1}</Txt><Txt x={540} y={1165} s={Math.min(140, 860 / n)} c={pal.main}>{poster.t2}</Txt><Pic p={pic} x={540} bottom={1690} h={330} /></>;
   const fs = Math.min(150, 500 / n); return <><Group cx={m ? 805 : 275} cy={950} gap={gap} mw={400} z={0.88} /><Txt x={m ? 315 : 765} y={850} s={fs}>{poster.t1}</Txt><Txt x={m ? 315 : 765} y={1030} s={fs} c={pal.main}>{poster.t2}</Txt><Pic p={pic} x={540} bottom={1690} h={330} /></>; };
 
-const Mouth: React.FC<{ k: string; x: number; y: number }> = ({ k, x, y }) => { const { t } = useP(); const w = Math.sin(t * 8), m = { fill: "#8E2F38", stroke: "#E4737A", strokeWidth: 12 }; return <Svg><g transform={`translate(${x} ${y})`}><circle r={104} fill="#FBDFC6" stroke={LN} strokeWidth={7} /><circle cx={-36} cy={-26} r={9} fill={LN} /><circle cx={36} cy={-26} r={9} fill={LN} />
+const HookHero: React.FC = () => { const { t, poster, cons, parts, final, pal, pic } = useP(); const gap = 16 + 14 * Math.sin(t * 3.2), { box } = layout(cons, parts, final), mw = Math.min(760, (370 * box[2]) / box[3]); return <><Rays c={pal.v} cy={1500} />
+  <Group cx={540} cy={545} gap={gap} mw={mw} /><Pic p={pic} x={430} bottom={1830} h={500} z={1 + t * 0.02} /><HeroTitle a={poster.t1} b={poster.t2} y={800} /><HeroBrand /></>; };
+
+export const Mouth: React.FC<{ k: string; x: number; y: number }> = ({ k, x, y }) => { const { t } = useP(); const w = Math.sin(t * 8), m = { fill: "#8E2F38", stroke: "#E4737A", strokeWidth: 12 }; return <Svg><g transform={`translate(${x} ${y})`}><circle r={104} fill="#FBDFC6" stroke={LN} strokeWidth={7} /><circle cx={-36} cy={-26} r={9} fill={LN} /><circle cx={36} cy={-26} r={9} fill={LN} />
   {k === "o" && <ellipse cy={36} rx={21 + 4 * w} ry={24 + 4 * w} {...m} />}{k === "open" && <ellipse cy={40} rx={34} ry={34 + 6 * w} {...m} />}{k === "half" && <ellipse cy={36} rx={36} ry={16 + 4 * w} {...m} />}
   {(k === "smile" || k === "flat") && <g transform={`scale(${1 + 0.05 * w} 1)`}><rect x={k === "smile" ? -52 : -40} y={24} width={k === "smile" ? 104 : 80} height={26} rx={13} fill="#fff" stroke="#E4737A" strokeWidth={10} /><path d={`M${k === "smile" ? -44 : -32} 37H${k === "smile" ? 44 : 32}`} stroke="#D9B6A8" strokeWidth={4} /></g>}</g></Svg>; };
 
@@ -64,14 +68,25 @@ const Stage: React.FC = () => { const { t, T, cons, vowel, parts, final, pal, na
     {ff && <Txt y={1300} s={92} c="#fff" bg={pal.f2} z={pop(t, T.fin.s)}>{final.text ? "加声调" : "最后一块"}</Txt>}
     {S && t < at && <Txt key={sw} y={1190} s={88} c="#fff" bg={pal.a2} z={pop(t, T[key].s + 0.25)}>{S.name}</Txt>}
     {t >= at - 0.05 && <><Txt x={t > mz ? 330 : 540} y={1195} s={W.length > 4 ? 170 : 200} f={TH} z={pop(t, at - 0.05) + sing}>{W}</Txt>{t > mz - 0.05 && <Txt x={760} y={1205} s={120} c="#fff" bg={pal.main} z={pop(t, mz - 0.05)}>{M}</Txt>}<Pic p={Pc} x={540} bottom={1700} h={290} z={pop(t, mz - 0.05)} /></>}
-    {last && t < at && !String(S.name).startsWith("前后") && <Pic p={`art:${S.g.id}`} x={250} bottom={1700} h={270} z={pop(t, T.s2.s + 0.2)} />}
-    {wait && t > wait[0] && t < wait[1] && <><Txt x={885} y={1362} s={64} c="#fff" bg={pal.v2} z={pop(t, wait[0])}>{wait[2]}</Txt><Svg><rect x={240} y={1350} width={500} height={24} rx={12} fill="#fff" /><rect x={240} y={1350} width={500 * interpolate(t, [wait[0], wait[1]], [1, 0], cl)} height={24} rx={12} fill={pal.v2} /></Svg></>}</>; };
+    {last && t < at && !String(S.name).startsWith("前后") && <Pic p={`art:${S.g.id}`} x={510} bottom={1700} h={270} z={pop(t, T.s2.s + 0.2)} />}
+    {wait && t > wait[0] && t < wait[1] && <><Txt x={165} y={1430} s={64} c="#fff" bg={pal.v2} z={pop(t, wait[0])}>{wait[2]}</Txt><Svg><rect x={45} y={1500} width={240} height={24} rx={12} fill="#fff" /><rect x={45} y={1500} width={240 * interpolate(t, [wait[0], wait[1]], [1, 0], cl)} height={24} rx={12} fill={pal.v2} /></Svg></>}</>; };
 
 const App: React.FC<{ s: number }> = ({ s }) => { const { t, pal, rec, vowel, pic } = useP(); const W = 580, H = (W * 1920) / 886, i = pop(t, s);
   return <><Txt y={400} s={92} z={pop(t, s + 0.1)}>元音也能写</Txt><div style={{ position: "absolute", left: (1080 - W) / 2 - 18, top: 490 + (1 - i) * 500, width: W + 36, height: H + 36, overflow: "hidden", borderRadius: 80, background: "#1B1D22", boxShadow: "0 24px 0 rgba(60,30,10,.14)" }}><div style={{ position: "absolute", left: 18, top: 18, width: W, height: H, borderRadius: 62, overflow: "hidden", background: "#fff" }}><Sequence from={Math.round(s * 30)} layout="none"><OffthreadVideo src={staticFile(`rec/${vowel.id}.mp4`)} startFrom={Math.round(rec.from_ * 30)} playbackRate={rec.rate} muted style={{ width: W, height: H }} /></Sequence></div></div>
     {t > rec.scoreAt && <Txt x={860} y={640} s={120} c="#fff" bg={pal.main} pad="4px 36px" r={-7} z={pop(t, rec.scoreAt)}>{rec.score}</Txt>}<Pic p={pic} x={150} bottom={1700} h={190} z={pop(t, s + 0.4)} /></>; };
 const Outro: React.FC<{ s: number }> = ({ s }) => { const { t, pal, outro, pic, swaps } = useP(); return <><Img src={staticFile("app_icon.png")} style={{ position: "absolute", left: 415, top: 450, width: 250, height: 250, borderRadius: 58, transform: `scale(${pop(t, s) * (1 + 0.02 * Math.sin(t * 3))})`, boxShadow: "0 18px 40px rgba(20,40,120,.3)" }} />
-  <Txt y={790} s={70} w={700} z={pop(t, s + 0.15)}>{outro.line}</Txt><Txt y={930} s={148} c={pal.main} z={pop(t, s + 0.35)}>{outro.brand}</Txt><Txt y={1070} s={70} w={700} z={pop(t, s + 0.55)}>{outro.tail}</Txt><Pic p={pic} x={540} bottom={1700} h={380} z={pop(t, s + 0.3)} /></>; };
+  <Txt y={790} s={70} w={700} z={pop(t, s + 0.15)}>{outro.line}</Txt><Txt y={930} s={148} c={pal.main} z={pop(t, s + 0.35)}>{outro.brand}</Txt><Txt y={1070} s={70} w={700} z={pop(t, s + 0.55)}>{outro.tail}</Txt><Pic p={pic} x={330} bottom={1700} h={340} z={pop(t, s + 0.3)} /></>; };
+
+/** 女孩站在木桌后面（桌沿 EDGE），小图摆在桌上，所以小图画在她前面 */
+const EDGE = 1664;
+const cast = ({ scenes, T }: any): Seg[] => { const S = Object.fromEntries(scenes.map((s: any) => [s.id, s])), sp = (...k: string[]) => k.flatMap((q) => (T[q] ? [[T[q].s - 0.05, "speak"], [T[q].e + 0.1, "point"]] : [])) as [number, string][];
+  const m1 = T.b.s - 0.15, end = S.app.s;
+  return [...poses(0, S.a.s, { x: 890, v: 420 }, "wave", [[1.3, "point"]]), ...poses(S.a.s, m1, { x: 905, v: 330 }, "point", sp("a1")), ...poses(m1, T.join.s, { x: 545, v: 320 }, "point", sp("b1")),
+    ...poses(T.join.s, T.r3.s - 0.25, { x: 905, v: 345 }, "point", sp("r1a", "r1b", "r2a", "r2b")),
+    ...poses(T.r3.s - 0.25, end, { x: 905, v: 345 }, "point", [...sp("r3", "f1", "s1w").filter(([a, p]) => !(p === "point" && Math.abs(a - T.f1.e - 0.1) < 0.01)), [T.f1.e + 0.05, "listen"], [T.f2.s - 0.05, "speak"], [T.f2.e + 0.1, "thumbs"], ...(T.s1 ? [[T.s1.s, "point"]] : []), ...(T.s2 ? [[T.s2.s, "point"], [T.s2.e, "listen"], [T.s2w.s - 0.05, "speak"], [T.s2w.e + 0.1, "thumbs"]] : [])] as [number, string][]),
+    ...poses(end, S.app.e, { x: 960, v: 410 }, "point", [[S.app.e - 1.3, "thumbs"]]),
+    ...poses(S.outro.s, S.outro.e + 9, { x: 730, v: 450 }, "point", [[S.outro.s + 1.6, "wai"]])]; };
 
 export const Blend: React.FC<any> = (props) => { const t = useCurrentFrame() / 30; if (!props.scenes) return null; const sc = props.scenes.find((s: any) => t >= s.s && t < s.e) || props.scenes[props.scenes.length - 1], T = Object.fromEntries(props.rows.map((r: any) => [r.k, r]));
-  return <Ctx.Provider value={{ ...props, t, T }}><Room />{sc.id !== "outro" && <Brand />}{sc.id === "hook" ? <Hook /> : sc.id === "app" ? <App s={sc.s} /> : sc.id === "outro" ? <Outro s={sc.s} /> : <Stage />}</Ctx.Provider>; };
+  if (props.hero && sc.id === "hook") return <Ctx.Provider value={{ ...props, t, T }}><HookHero /><Girl t={t} segs={[{ s: 0, e: 99, x: 925, v: 470, pose: t < 1.6 ? "wave" : "point" }]} edge={1920} /></Ctx.Provider>;
+  return <Ctx.Provider value={{ ...props, t, T }}><Room /><Girl t={t} segs={cast({ ...props, T })} edge={EDGE} />{sc.id !== "outro" && <Brand />}{sc.id === "hook" ? <Hook /> : sc.id === "app" ? <App s={sc.s} /> : sc.id === "outro" ? <Outro s={sc.s} /> : <Stage />}</Ctx.Provider>; };
