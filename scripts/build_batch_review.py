@@ -114,7 +114,7 @@ details{{font-size:13px}} .copy{{margin:6px 0}} .scenes{{padding-left:18px;margi
 .ep.pass{{outline:3px solid #2e9d5b}} .ep.fail{{outline:3px solid #d33}}
 </style></head><body>
 <header><h1>合并审片 · {e(name)}（{cards.count('<article')} 条）</h1><span class="stat" id="stat"></span>
-<button id="allpass">全部标通过</button><button id="copy">复制审核结论</button></header>
+<button id="allpass">全部标通过</button><button id="copy">复制审核结论</button><span class="stat">通过后还需要在对话里说一句「可以入库了」</span></header>
 <main>{cards}</main>
 <script>
 const KEY="batch-review-{e(name)}";let st={{}};try{{st=JSON.parse(localStorage.getItem(KEY)||"{{}}")}}catch(_){{}}
@@ -128,8 +128,9 @@ document.querySelectorAll(".ep").forEach(el=>{{const id=el.dataset.id;st[id]=st[
   const v=el.querySelector("video");el.querySelectorAll(".scenes button").forEach(b=>b.onclick=()=>{{v.currentTime=+b.dataset.t;v.play()}});
   v.onplay=()=>document.querySelectorAll("video").forEach(o=>{{if(o!==v)o.pause()}});}});
 document.getElementById("allpass").onclick=()=>{{document.querySelectorAll(".ep").forEach(el=>{{if(!st[el.dataset.id].v)st[el.dataset.id].v="通过"}});save()}};
-document.getElementById("copy").onclick=()=>{{const lines=[...document.querySelectorAll(".ep")].map(el=>{{const s=st[el.dataset.id]||{{}};return `${{el.dataset.id}}\\t${{s.v||"未审"}}${{s.n?"\\t"+s.n:""}}`}});
-  navigator.clipboard.writeText(`合并审片 {e(name)}\\n`+lines.join("\\n")).then(()=>alert("已复制"))}};
+window.confirmResult=()=>{{const lines=[...document.querySelectorAll(".ep")].map(el=>{{const s=st[el.dataset.id]||{{}};return `${{el.dataset.id}}\\t${{s.v||"未审"}}${{s.n?"\\t"+s.n:""}}`}});
+  return `合并审片 {e(name)}\\n`+lines.join("\\n")}};
+document.getElementById("copy").onclick=()=>navigator.clipboard.writeText(window.confirmResult()).then(()=>alert("已复制"));
 paint();
 </script></body></html>''', encoding="utf-8")
     print(out, cards.count("<article"), "条")

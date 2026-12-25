@@ -25,11 +25,14 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 ICON = REPO / "projects/_shared/viet_live/app_icon.png"
 BGM = REPO / "projects/_shared/bgm/catchphrase_ep01.mp3"  # 12-23 原 public/series 已被磁盘清理搬走
+BGM_BY_EP = {"v08": REPO / "projects/_shared/music/flow_viet_30.mp3"}
 FPS = 30
 DISCARD = REPO / "projects/_scratch_discard"
 # 卡片上沿 y（吉祥物脚踩的位置）。V04/V05 的卡是 top 定位；V06–V15 的卡是 bottom:545 定位、高度随内容，
 # 约 330–380px，取 1000（略高于实际上沿 → 她最多悬在卡片上方一点，不会压到卡片字）。
-CARD_TOP = {"v04": 1185, "v05": 1188, "v06": 1065, "v07": 1045}
+# V08 四张卡按当前文案各行均能排下。最高卡约 283px：边框和内距 54，
+# 四行高 76.8 + 39 + 60 + 35，行距 4 + 10 + 4；上沿 1920 - 545 - 283 ≈ 1092。
+CARD_TOP = {"v04": 1185, "v05": 1188, "v06": 1065, "v07": 1045, "v08": 1092}
 CARD_TOP_DEFAULT = 1000
 DELOGO_DOUBAO = "delogo=x=20:y=25:w=235:h=72,delogo=x=495:y=1195:w=205:h=55"
 
@@ -234,8 +237,10 @@ def main() -> int:
             "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-b:a", "192k", "-shortest",
             str(broll_out),
         )
+        bgm = BGM_BY_EP.get(key, BGM)
+        loop_args = ["-stream_loop", "-1"] if key in BGM_BY_EP else []
         run(
-            "ffmpeg", "-y", "-loglevel", "error", "-i", str(BGM), "-t", f"{total + 0.5:.2f}",
+            "ffmpeg", "-y", "-loglevel", "error", *loop_args, "-i", str(bgm), "-t", f"{total + 0.5:.2f}",
             "-af", f"loudnorm=I=-14:TP=-2,afade=t=in:d=0.4,afade=t=out:st={total - 1.8:.2f}:d=1.8",
             "-ar", "44100", "-b:a", "192k", str(pub / "music/bgm.mp3"),
         )
@@ -243,7 +248,7 @@ def main() -> int:
     props = {
         "totalFrames": round(total * FPS),
         "broll": "video/broll.mp4",
-        "bgm": {"src": "music/bgm.mp3", "gain": 0.04},
+        "bgm": {"src": "music/bgm.mp3", "gain": 0.09 if key in BGM_BY_EP else 0.04},
         "hook": {"start": 0.0, "dur": round(hook_end, 3), "poster": plan["hook"]["poster"], "end": round(hook_end, 3)},
         "cards": cards,
         "outro": {
@@ -295,7 +300,7 @@ def main() -> int:
         str(proj / "composition/index.tsx"), comp_id, str(out_mp4),
         "--props", str(proj / "composition/props.json"),
         "--public-dir", str(pub),
-        "--codec", "h264", "--crf", "18", "--pixel-format", "yuv420p", "--concurrency", "4",
+        "--codec", "h264", "--crf", "18", "--pixel-format", "yuv420p", "--concurrency", "4", "--timeout", "240000",  # 12-24 机器忙时字体加载超 30 秒会整片失败
     )
     print(f"  → 成片: {out_mp4}", flush=True)
     if with_mascot:

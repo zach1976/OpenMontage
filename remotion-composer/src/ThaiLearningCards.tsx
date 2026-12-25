@@ -31,6 +31,7 @@ export type ThaiLearningItem = {
   end: number;
   imageSrc?: string;
   photoSquare?: boolean;   // 2026-12-19：整张方图大幅显示（小名那集用户打回横条裁切），卡内换成「词 → 大图 → 谐音+中文」
+  photoZoom?: boolean;     // 2026-12-24：配 photoSquare，图再放大一档并缓慢推近（旧模板片重做画面用）
   phase?: "lesson" | "analysis";
 };
 
@@ -310,7 +311,7 @@ const MainCard: React.FC<{p: ThaiLearningCardsProps; item: ThaiLearningItem; ind
   const phaseItems = p.items.filter((x) => (x.phase ?? "lesson") === phase);
   const phaseIndex = phaseItems.indexOf(item);
   const isTraffic = p.seriesName.includes("交通标志");
-  const isSignboard = (p.seriesName.includes("招牌识字") || isTraffic) && phase === "lesson";
+  const isSignboard = (p.seriesName.includes("招牌识字") || isTraffic) && phase === "lesson" && !item.photoZoom;
   if (isSignboard) return <SignV1 p={p} item={item} label={`${phaseIndex + 1} / ${phaseItems.length}`} isTraffic={isTraffic} f={localFrame} tail={tail} />;
   return <CardV1 p={p} item={item} index={index} phase={phase} label={`${phaseIndex + 1} / ${phaseItems.length}`} shown={shown} localFrame={localFrame} tail={tail} />;
 };
@@ -522,13 +523,13 @@ const CardV1: React.FC<{p: ThaiLearningCardsProps; item: ThaiLearningItem; index
       {item.photoSquare && item.photoSrc ? <div style={{opacity: tail, transform: `translateY(${-out}px)`}}>
         <div style={{position: "absolute", left: 58, top: 40, fontFamily: ZH, fontSize: 37, fontWeight: 700, letterSpacing: 1, color: accent}}>{isVi ? "越南语先念" : "泰语先念"}</div>
         <div style={{position: "absolute", left: 58, top: 106, width: 90, height: 7, borderRadius: 4, background: gold}} />
-        <div style={{position: "absolute", left: 30, right: 30, top: 118, height: 150, display: "flex", alignItems: "center", justifyContent: "center", ...enterA(f, 0, 12, 22)}}>
+        <div style={{position: "absolute", left: 30, right: 30, top: item.photoZoom ? 92 : 118, height: 150, display: "flex", alignItems: "center", justifyContent: "center", ...enterA(f, 0, 12, 22)}}>
           <div style={{fontFamily: TH, fontSize: Math.min(thSize, 100), fontWeight: 800, lineHeight: 1.5, color: "#102430", whiteSpace: "nowrap"}}>{item.thai}</div>
         </div>
-        <div style={{position: "absolute", left: 202, top: 276, width: 560, height: 560, borderRadius: 40, overflow: "hidden", boxShadow: "0 14px 34px #10182733", ...enterA(f, 8, 14, 18)}}>
-          <Img src={staticFile(item.photoSrc)} style={{width: "100%", height: "100%", objectFit: "contain", background: "#EFE6DE"}} />
+        <div style={{position: "absolute", left: item.photoZoom ? 172 : 202, top: item.photoZoom ? 262 : 276, width: item.photoZoom ? 620 : 560, height: item.photoZoom ? 620 : 560, borderRadius: 40, overflow: "hidden", boxShadow: "0 14px 34px #10182733", ...enterA(f, item.photoZoom ? 3 : 8, 14, 18)}}>
+          <Img src={staticFile(item.photoSrc)} style={{width: "100%", height: "100%", objectFit: "contain", background: "#EFE6DE", ...(item.photoZoom ? {transform: `scale(${1 + f * 0.0011})`} : {})}} />
         </div>
-        <div style={{position: "absolute", left: 0, right: 0, top: 862, display: "flex", justifyContent: "center", gap: 22, ...enterA(f, 14, 12, 14)}}>
+        <div style={{position: "absolute", left: 0, right: 0, top: item.photoZoom ? 902 : 862, display: "flex", justifyContent: "center", gap: 22, ...enterA(f, 14, 12, 14)}}>
           <div style={{height: 92, padding: "0 32px", borderRadius: 46, background: "linear-gradient(90deg, #F3E8F1, #EAD8EE)", display: "flex", alignItems: "center", fontFamily: ZH, fontSize: 34, color: "#505260", whiteSpace: "nowrap"}}>谐音 · {item.homophone}</div>
           <div style={{height: 92, padding: "0 40px", borderRadius: 46, background: "linear-gradient(180deg, #FFF9F0, #FFF0D9)", border: `2px solid ${gold}`, display: "flex", alignItems: "center", fontFamily: ZH, fontSize: 52, fontWeight: 700, color: "#102430", whiteSpace: "nowrap"}}>{item.chinese}</div>
         </div>

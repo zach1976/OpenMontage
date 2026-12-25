@@ -286,7 +286,7 @@ def reload_current_flow_tab():
             "-c",
             (
                 "import json,os,time,urllib.request,websocket;"
-                "tabs=json.loads(urllib.request.urlopen('http://127.0.0.1:9222/json').read());"
+                "tabs=json.loads(urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('FLOW_PORT','9222')+'/json').read());"
                 "t=next(x for x in tabs if x['id']==os.environ['FLOW_TAB']);"
                 "ws=websocket.create_connection(t['webSocketDebuggerUrl'],timeout=20);"
                 "ws.send(json.dumps({'id':1,'method':'Page.reload'}));ws.recv();ws.close();time.sleep(6)"

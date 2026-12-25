@@ -6,7 +6,9 @@
 词义出处：rainmaker.in.th（Wisesight 原文）、thestandard.co、LINE TODAY 7NGrMBk、thairath 2949841 / 2973510、
 naewna 976000、hilight.kapook 254921。中文配音避开多音字单字。
 
-    python3 scripts/build_slang_1222.py hot10|chat [--render]
+  top5   hot10 的前五名短版（2026-12-24 用户：下个月再发），不到一分钟，版式另做；2027 年发，文案不说「今年」
+
+    python3 scripts/build_slang_1222.py hot10|chat|top5 [--render]
 """
 from __future__ import annotations
 import asyncio, hashlib, json, shutil, subprocess, sys
@@ -60,12 +62,17 @@ CHAT = [
     dict(q='งานเยอะไหม', qzh='工作多吗？', th='เดรส', xie='德雷', zh='累死了', st=6, parts=[('เดรส', '德雷', '连衣裙', '字面是，连衣裙。')],
          say='因为听起来像英语的 dead，就拿来说，我快死了。累到崩溃，笑到崩溃，都能用。'),
 ]
+SHORT = {5: '就是没忍住，又下单了。', 4: '其实是反话：太好吃了！', 3: '气到控制不住自己。', 2: '现在说的是淡妆，也说人温柔。', 1: '冲吧，朋友们！'}
+TOP5 = [{**w, 'say': SHORT[w['rank']]} for w in HOT10 if w['rank'] <= 5]
 EP = {
+    'top5': dict(pid='thai-1000-hot5-2026', comp='Top5', items=TOP5, title='泰国2026热词前五名', t1='泰国2026', t2='热词前五名', pre={1: '泰国最火的词！'}, tight=True,
+                 intro='二零二六年，泰国最火的五个词。', bgm=('_shared/music/flow_sunny_day.mp3', .1), slug='thai_hot5_2026',
+                 copy='泰国人去年一整年都在说的五个词，从第五名数到第一名。\n榜单数据：Wisesight，2026年1月1日至12月15日。', tags='#泰语 #学泰语 #泰国 #泰国热词 #泰语单词'),
     'hot10': dict(pid='thai-1000-hot10-2026', comp='Hot10', items=HOT10, title='今年泰国最火的十个词', t1='今年泰国', t2='最火的10个词',
-                  intro='今年泰国最火的十个词，你听过几个？', bgm=('thai-1000-hot10-2026/assets/music/bgm.mp3', .1), slug='thai_hot10_2026',
+                  intro='今年泰国最火的十个词，你听过几个？', bgm=('_shared/music/flow_sunny_day.mp3', .1), slug='thai_hot10_2026',
                   copy='泰国年度网络热词榜出炉，从第十名数到第一名，每个词拆开讲：字面是什么、现在怎么用。\n榜单数据：Wisesight，2026年1月1日至12月15日。', tags='#泰语 #学泰语 #泰国 #泰国热词 #泰语单词'),
     'chat': dict(pid='thai-1000-slang-chat-06', comp='SlangChat', items=CHAT, title='泰国年轻人常用的网络流行语', t1='泰国年轻人', t2='都这么聊天',
-                 intro='泰国年轻人聊天，天天用这六个词。', bgm=('thai-1000-slang-chat-06/assets/music/bgm.mp3', .1), slug='thai_slang_chat_06',
+                 intro='泰国年轻人聊天，天天用这六个词。', bgm=('_shared/music/flow_sunny_day.mp3', .1), slug='thai_slang_chat_06',
                  copy='朋友发来一句话，泰国年轻人会怎么回？六个网络流行语，放进真实聊天场景里学。', tags='#泰语 #学泰语 #泰国 #泰语口语 #泰国年轻人'),
 }
 # 名次播报（2026-12-23 用户：每个都要报第几名，最后三名重点强调）；pre = 鼓点上的引子
@@ -123,8 +130,9 @@ async def tts(ep: dict, A: Path) -> None:
         if 'rank' in w:
             top = w['rank'] <= 3
             jobs.append((A / f'w{i:02d}_rk.mp3', f"第{CN[w['rank']]}名{'！' if top else '。'}", 'big' if top else 'zh'))
-            if w['rank'] in PRE:
-                jobs.append((A / f'w{i:02d}_pre.mp3', PRE[w['rank']], 'big'))
+            pre = ep.get('pre', PRE)
+            if w['rank'] in pre:
+                jobs.append((A / f'w{i:02d}_pre.mp3', pre[w['rank']], 'big'))
         if 'q' in w:
             jobs.append((A / f'w{i:02d}_q.mp3', w['q'], 'q'))
         for k, x in enumerate(w['parts'], 1):
@@ -154,6 +162,10 @@ def build(key: str) -> Path:
         shutil.copy2(ROOT / f'projects/_shared/mascot/thai/{k}.png', PUB / f'mascot/{k}.png')
         w, h = Image.open(PUB / f'mascot/{k}.png').size
         ar[k] = round(w / h, 4)
+    if key == 'top5':
+        (P / 'assets/images').mkdir(parents=True, exist_ok=True)
+        for k in range(1, 6):
+            shutil.copy2(ROOT / f'projects/thai-1000-hot10-2026/assets/images/r{k:02d}.png', P / 'assets/images')
     for f in (P / 'assets/images').glob('*'):
         shutil.copy2(f, PUB / 'images' / f.name)
     for n in (f'{ep["comp"]}.tsx',):
@@ -167,10 +179,11 @@ registerRoot(() => <Composition id="{ep['comp']}" component={{{ep['comp']} as Re
 """)
     d = lambda n: dur(PUB / 'audio' / n)  # noqa: E731
     cur, blocks = 0, []
-    if key == 'hot10':
+    pre, tight, N = ep.get('pre', PRE), ep.get('tight'), len(ep['items'])
+    if key in ('hot10', 'top5'):
         sys.path.insert(0, str(ROOT / 'scripts/slang1222'))
         import sfx
-        roll = {f'roll{k}': (d(f'w{11 - k:02d}_pre.mp3') + .35 if k in PRE else 1.1) for k in (3, 2, 1)}
+        roll = {f'roll{k}': (d(f'w{N + 1 - k:02d}_pre.mp3') + .3 if k in pre else .8 if tight else 1.1) for k in (3, 2, 1)}
         sfx.make(PUB / 'audio', roll)
 
     def add(b: dict, sec: float) -> None:
@@ -191,27 +204,27 @@ registerRoot(() => <Composition id="{ep['comp']}" component={{{ep['comp']} as Re
             b['color'] = '#%02X%02X%02X' % tuple((px[1][k] + px[2][k]) // 2 for k in range(3))
         if 'rank' in w:             # 报名次：大数字占满屏 → 缩到左上角；前三名先滚鼓再揭晓
             hit = roll[f"roll{w['rank']}"] if w['rank'] <= 3 else .0
-            b.update(hitAt=round(hit, 3), rkAt=round(hit + .1, 3), pre=w['rank'] in PRE)
-            b['rkEnd'] = round(hit + .1 + d(f'w{i:02d}_rk.mp3') + (.75 if w['rank'] <= 3 else .2), 3)
+            b.update(hitAt=round(hit, 3), rkAt=round(hit + .1, 3), pre=w['rank'] in pre)
+            b['rkEnd'] = round(hit + .1 + d(f'w{i:02d}_rk.mp3') + ((.35 if tight else .75) if w['rank'] <= 3 else .2), 3)
             t = b['rkEnd'] + .15
         if 'q' in w:
             b['qAt'] = t
             t += d(f'w{i:02d}_q.mp3') + .45
         b['thAt'] = round(t, 3)
-        c, ps = t + td + .3, []
+        c, ps = t + td + (.2 if tight else .3), []
         for k, x in enumerate(w['parts'], 1):
-            zz = c + d(f'w{i:02d}p{k}_th.mp3') + .12
+            zz = c + d(f'w{i:02d}p{k}_th.mp3') + (.04 if tight else .12)
             ps.append({'th': x[0], 'xie': x[1], 'zh': x[2], 'at': round(c, 3), 'zhAt': round(zz, 3)})
-            c = zz + d(f'w{i:02d}p{k}_zh.mp3') + .2
+            c = zz + d(f'w{i:02d}p{k}_zh.mp3') + (.08 if tight else .2)
         b.update(id=f'w{i:02d}', kind='word', index=i - 1, parts=ps, sayAt=round(c, 3))
-        c += d(f'w{i:02d}_zh.mp3') + .3
+        c += d(f'w{i:02d}_zh.mp3') + (.15 if tight else .3)
         b['againAt'] = round(c, 3)
         b['gapAt'] = round(c + td, 3)
-        add(b, c + td + max(.9, td + .3))
+        add(b, c + td + max(.8, td + .1) if tight else c + td + max(.9, td + .3))
     add({'id': 'outro', 'kind': 'outro'}, d('outro.mp3') + .4)
     say = {'cover': ep['intro'], 'outro': '泰语千词，在泰国生活够用了'}
     rev = [{'id': b['id'], 'label': b.get('show') or b.get('th') or b['id'], 'title': b.get('zh') or {'cover': '封面', 'outro': '片尾'}[b['kind']], 'start': b['startFrame'] / FPS, 'end': (b['startFrame'] + b['frames']) / FPS,
-            'text': say.get(b['kind']) or ((PRE.get(b['rank'], '') + f"第{CN[b['rank']]}名。" if 'rank' in b else '') + ep['items'][b['index']]['say'] + '　' + '　'.join(f"{x['th']} {x['zh']}" for x in b['parts'])), 'credit': ''} for b in blocks]
+            'text': say.get(b['kind']) or ((pre.get(b['rank'], '') + f"第{CN[b['rank']]}名。" if 'rank' in b else '') + ep['items'][b['index']]['say'] + '　' + '　'.join(f"{x['th']} {x['zh']}" for x in b['parts'])), 'credit': ''} for b in blocks]
     props = {'fps': FPS, 'totalFrames': cur, 'totalSeconds': cur / FPS, 'poster': {'t1': ep['t1'], 't2': ep['t2']}, 'outro': {'line1': '泰语千词', 'line2': '在泰国生活够用了'},
              'mascotAr': ar, 'bgmVol': ep['bgm'][1], 'bgmFrames': int(d('bgm.mp3') * FPS), 'blocks': blocks, 'review_timeline': rev}
     save(P / 'composition/props.json', props)

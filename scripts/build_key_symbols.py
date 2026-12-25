@@ -68,7 +68,7 @@ def build() -> Path:
         shutil.copy2(f, PUB / 'audio' / f.name)
     shutil.copy2(B.BRAND, PUB / 'audio/outro.mp3')
     (P / 'assets/music').mkdir(exist_ok=True)
-    shutil.copy2(ROOT / 'projects/_shared/music/learning_cards_bgm.mp3', P / 'assets/music/bgm.mp3')
+    shutil.copy2(ROOT / 'projects/_shared/music/flow_sunny_day.mp3', P / 'assets/music/bgm.mp3')
     B.ff('-i', str(P / 'assets/music/bgm.mp3'), '-af', 'loudnorm=I=-14:TP=-2,aresample=44100', '-b:a', '160k', str(PUB / 'audio/bgm.mp3'))
     n = int(.09 * 44100)      # 键盘敲击声，纯合成
     t = np.arange(n) / 44100

@@ -18,7 +18,7 @@ nflow() { ls projects/$1/assets/flow_clips/{hook,c1,c2,c3,c4,outro}.mp4 2>/dev/n
 # 2026-12-18 下午：情绪真人版 V11–V15 接在 V06–V10 后面（只追加，不改前面顺序）
 EPS=(v06 v07 v08 v09 v10 v11 v12 v13 v14 v15)
 ACCTS=(th vn)
-TABS=(E4B56D68ECC4B19FAD377035CCB35C55 55F8BAA83CBF3DF03BABFD8F645CDC1C)
+PORTS=(9222 9224)  # 2026-12-24：vn 号改用越南语 Chrome（用户同意）；标签 ID 由 flow_tab.py 现找，不再写死
 echo "=== $(date '+%F %T') flow start" >> $LOG
 ai=0
 for ep in "${EPS[@]}"; do
@@ -34,7 +34,8 @@ for ep in "${EPS[@]}"; do
   fi
   while :; do
     [ $ai -ge ${#ACCTS[@]} ] && { echo "  两个 Flow 号都停了（额度用完或出错，见上面 rc）" >> $LOG; echo "=== $(date '+%F %T') flow end" >> $LOG; exit 0; }
-    FLOW_PORT=9222 FLOW_TAB=${TABS[$ai]} FLOW_ACCOUNT=${ACCTS[$ai]} $PY -u scripts/flow_run_viet_single.py $ep >> projects/_shared/flow_live/flow_daily_$ep.log 2>&1
+    TAB=$($PY scripts/flow_tab.py ${ACCTS[$ai]} 2>> projects/_shared/flow_live/flow_daily_$ep.log)
+    FLOW_PORT=${PORTS[$ai]} FLOW_TAB=$TAB FLOW_ACCOUNT=${ACCTS[$ai]} $PY -u scripts/flow_run_viet_single.py $ep >> projects/_shared/flow_live/flow_daily_$ep.log 2>&1
     rc=$?
     echo "  $ep ${ACCTS[$ai]} rc=$rc" >> $LOG
     if [ $rc -eq 4 ]; then ai=$((ai+1)); continue; fi
