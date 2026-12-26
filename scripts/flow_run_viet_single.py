@@ -356,6 +356,7 @@ def main() -> int:
         st["anchor_uploaded"] = True
         stf.write_text(json.dumps(st, ensure_ascii=False, indent=1))
 
+    skipped = []
     for name, prompt in clips:
         out = flow_clips / f"{name}.mp4"
         if out.exists() and out.stat().st_size > 200_000:
@@ -390,8 +391,13 @@ def main() -> int:
                 print("  ↻ transient Flow error (0 credits deducted), reloading tab & retrying once...", flush=True)
                 reload_current_flow_tab()
                 continue
+            if rw.returncode == 7:  # 2026-12-25：被判违规的段跳过，剩下的积分接着拍后面的段
+                skipped.append(name)
+                break
             return rw.returncode
         # 2026-12-13：不传 URL 时 save 会挑「第一个没记过的」，曾把 c1 存成 outro 并报错 → 一律用 wait 返回的那条
+        if name in skipped:
+            continue
         nv = ""
         try:
             nv = json.loads(rw.stdout.strip().splitlines()[-1]).get("new_video", "")
@@ -403,6 +409,9 @@ def main() -> int:
             return rs.returncode
         time.sleep(4)
 
+    if skipped:
+        print(f"\n⚠️ {pid} 被 Flow 判违规没拍成：{skipped}，要改提示词", flush=True)
+        return 0
     print(f"\n🎉 {pid} ALL 6 FLOW CLIPS COMPLETE!", flush=True)
     return 0
 
